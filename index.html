@@ -1087,8 +1087,12 @@ if (matchMedia('(hover:hover)').matches && !RM.matches) document.addEventListene
   var KEY = 'pmdSceneStage';
   var STAGES = [
     { key: 'footing',   label: 'Footing & beams', n: 1 },
+    { key: 'structure', label: 'Walls rising', n: 2 },
+    { key: 'walls',     label: 'Walls & interior', n: 3 },
+    { key: 'cover',     label: 'Roof cover', n: 4 },
     { key: 'roofing',   label: 'Roofing', n: 5 },
-    { key: 'done',      label: 'Finished', n: 6 }
+    { key: 'done',      label: 'Finished', n: 6 },
+    { key: 'night',     label: 'Lights on', n: 7 }
   ];
   var st = { box: null, imgs: [], on: 0, stage: 0 };
   function src(i) { return (typeof ASSET === 'string' ? ASSET : '') + 'scene/stage-' + STAGES[i].n + '.jpg'; }
