@@ -58,7 +58,7 @@ input[type=text],input[type=password],input[type=search],select{width:100%;paddi
 .hero.sm .plate{flex:0 0 auto;width:300px;margin:0}
 @media (max-width:700px){.hero.sm{flex-direction:column;align-items:stretch;text-align:center;gap:16px}.hero.sm .plate{width:100%;max-width:340px;margin:0 auto}.hero.sm h1::after{margin:12px auto 0}}
 #pub main{max-width:1100px;padding:0}
-#login{min-height:100vh;display:grid;place-items:center;padding:24px}
+#login,#pick{min-height:100vh;display:grid;place-items:center;padding:24px}
 .loginbox{width:min(440px,100%);padding:30px 28px;border-radius:28px}
 .loginbox h1{font-stretch:112%;font-weight:800;font-size:28px;line-height:1.1;margin:0 0 4px;text-align:center}
 .loginbox .btn{width:100%;margin-top:22px;padding:12px}
@@ -200,6 +200,7 @@ tr.dim td{color:var(--muted)}
 .warn{background:var(--yellow);border-bottom:1px solid var(--yellow-edge);color:var(--ink)}
 .formbox{padding:8px 16px 20px;max-width:460px}
 .formbox .btn{margin:18px 8px 0 0}
+.formbox input[type=date]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
 td.yes{color:var(--brand);font-weight:800;text-align:center}
 td.no{color:var(--red);font-weight:800;text-align:center}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -249,7 +250,7 @@ tr.ac td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 @media (prefers-reduced-motion:no-preference){.spin{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
 
 /* page transitions: only the main content moves; scene, header and nav keep their own groups */
-#main,#pub,#login{view-transition-name:page}
+#main,#pub,#login,#pick{view-transition-name:page}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 ::view-transition-old(page){animation:vt-out .2s ease both;mix-blend-mode:normal}
 ::view-transition-new(page){animation:vt-in .32s cubic-bezier(.2,.8,.2,1) both;mix-blend-mode:normal}
@@ -287,8 +288,23 @@ tr.ac td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
  </form>
 </section>
 
+<section id="pick" class="layer" hidden>
+ <form class="loginbox glass" id="pickForm">
+  <div class="plate"><img data-asset="logo.jpg" width="788" height="327" alt="Skill Sewa"></div>
+  <h1>Choose your own login</h1>
+  <div class="hint" style="text-align:center">The owner made this login for you. Pick your own username and password now. After this, only you know it.</div>
+  <label for="pc">Current password (the one you were given)</label><input id="pc" type="password" autocomplete="current-password" required>
+  <label for="pu">New username</label><input id="pu" type="text" autocomplete="username" required>
+  <label for="pn">New password</label><input id="pn" type="password" autocomplete="new-password" required>
+  <label for="pn2">Repeat new password</label><input id="pn2" type="password" autocomplete="new-password" required>
+  <button class="btn green" id="pbtn">Save and continue</button>
+  <div class="err" id="perr" role="alert"></div>
+  <button type="button" class="btn ghost" style="margin-top:6px" data-a="logout">Log out</button>
+ </form>
+</section>
+
 <section id="app" class="layer" hidden>
- <header class="glass"><span class="brand" role="button" tabindex="0" aria-label="Skill Sewa home" data-a="go" data-v="home"><span class="mk"><img data-asset="mark.png" width="34" height="34" alt=""></span><span class="word">Skill <b>SEWA</b></span></span><div class="me"><button class="btn small" data-a="go" data-v="home">Home</button><span id="who"></span><button class="btn small" data-a="logout">Log out</button></div></header>
+ <header class="glass"><span class="brand" role="button" tabindex="0" aria-label="Skill Sewa home" data-a="go" data-v="home"><span class="mk"><img data-asset="mark.png" width="34" height="34" alt=""></span><span class="word">Skill <b>SEWA</b></span></span><div class="me"><button class="btn small" data-a="go" data-v="home">Home</button><span id="who"></span><button class="btn small" data-a="myLogin">My login</button><button class="btn small" data-a="logout">Log out</button></div></header>
  <nav id="nav" class="glass"></nav>
  <main id="main"></main>
 </section>
@@ -320,7 +336,7 @@ function swap(fn) {
   window.ConstructionScene && ConstructionScene.advance && ConstructionScene.advance();
   const after = () => {
     if (RM.matches) return;
-    const c = ['pub', 'login'].map($).find(e => !e.hidden) || $('main');
+    const c = ['pub', 'login', 'pick'].map($).find(e => !e.hidden) || $('main');
     [...c.querySelectorAll('.hero,.panel,.tile,.pms,.loginbox')].slice(0, 8).forEach((el, i) => { el.style.setProperty('--d', i * 35 + 'ms'); el.classList.add('stg'); });
     if (!document.startViewTransition) { c.classList.remove('rise'); void c.offsetWidth; c.classList.add('rise'); }
   };
@@ -339,7 +355,7 @@ const fileUrl = id => 'https://docs.google.com/spreadsheets/d/' + encodeURICompo
 
 let token = store.getItem('pmdToken') || '', me = null, D = null, U = null, pending = '', failed = false;
 let view = 'home', asPm = '', chip = '', q = '', stat = '', sortK = 'data', sortUp = false, pwFor = '', rmFor = '', rmPerson = '', drawerI = -1;
-let dq = '', dpm = '', donly = false;
+let dq = '', dpm = '', donly = false, flowMem = {}; // flowMem: one site's Money flow rows by SITES row, dropped at every getData
 let fq = '', fi = 0, fr = []; // find-a-site: typed text, highlighted row, shown results (kept here so draw() can put them back)
 const SEARCH_SVG = document.querySelector('#pub .find svg').outerHTML;
 let eq = '', epm = '', eonly = true;
@@ -370,20 +386,24 @@ async function call(fn, ...a) {
   let r;
   try { r = await run(fn, token, ...a); } catch (e) { toast('Could not reach the server. Check the internet and try again.'); return null; }
   if (r && r.relogin) { const d = view; resetSession(); showLogin('Please log in again.', d); return null; }
+  if (r && r.mustChange) { showPick(); return null; }
   if (r && r.ok === false) toast(r.message || 'Something went wrong.');
   return r;
 }
 
 function resetSession() {
   token = ''; store.removeItem('pmdToken'); store.removeItem('pmdMe'); store.removeItem('pmdData'); me = null; D = null; U = null; failed = false; closeSite();
-  bookMem = {}; bookI = -1; try { Object.keys(localStorage).filter(k => k.startsWith('pmdBook:')).forEach(k => store.removeItem(k)); } catch (e) { /* no storage */ }
+  flowMem = {}; bookMem = {}; bookI = -1; try { Object.keys(localStorage).filter(k => k.startsWith('pmdBook:')).forEach(k => store.removeItem(k)); } catch (e) { /* no storage */ }
   view = 'home'; asPm = ''; chip = ''; q = ''; stat = ''; fq = ''; fi = 0; eq = ''; epm = ''; eonly = true; dq = ''; dpm = ''; donly = false; pwFor = ''; rmFor = ''; rmPerson = '';
 }
-const showOnly = id => ['pub', 'login', 'app'].forEach(x => $(x).hidden = x !== id);
+const showOnly = id => ['pub', 'login', 'pick', 'app'].forEach(x => $(x).hidden = x !== id);
 const tileHtml = (t, cnt) => `<button class="tile" data-a="tile" data-v="${t.d}"><b>${esc(t.t)}</b><span>${esc(t.s)}</span>${cnt ? `<em>${esc(cnt)}</em>` : ''}</button>`;
 function showPub() { resetSession(); $('pubTiles').innerHTML = TILES.filter(t => t.pub).map(t => tileHtml(t)).join(''); showOnly('pub'); }
 function showLogin(msg, dest) {
   pending = dest || ''; showOnly('login'); $('p').value = ''; $('lerr').textContent = msg || ''; $('lbtn').disabled = false; $('u').focus();
+}
+function showPick() {
+  showOnly('pick'); closeSite(); ['pc', 'pn', 'pn2'].forEach(id => $(id).value = ''); $('pu').value = me ? me.u : ''; $('perr').textContent = ''; $('pbtn').disabled = false; $('pc').focus();
 }
 function toApp(v) {
   showOnly('app'); view = v || 'home'; failed = false; drawNav(); draw(); loadData();
@@ -396,7 +416,7 @@ async function loadData() {
   if (!token) return;
   if (r && r.ok) {
     try { store.setItem('pmdData', JSON.stringify({ t: token, D: r })); } catch (e) { store.removeItem('pmdData'); } // too big for this browser: just skip the quick start
-    useData(r); draw();
+    flowMem = {}; useData(r); draw();
   }
   else if (!D) { failed = true; draw(); }
 }
@@ -411,7 +431,25 @@ $('loginForm').addEventListener('submit', async e => {
   if (!r.ok) { $('lerr').textContent = r.message; return; }
   token = r.token; store.setItem('pmdToken', token); store.setItem('pmdMe', JSON.stringify(r.me)); me = r.me;
   const dest = pending; pending = ''; $('u').value = '';
+  if (me.must) return swap(showPick);
   swap(() => toApp(resolve(dest)));
+});
+
+// own username / password: the first-login screen and the "My login" drawer share this
+async function saveLogin(cur, user, pw, pw2) {
+  if (!cur || !user.trim() || !pw || !pw2) return { message: 'Fill in every box.' };
+  if (pw !== pw2) return { message: 'The two new passwords are not the same.' };
+  const r = await call('changeLogin', cur, user.trim().toLowerCase(), pw);
+  if (!r || !r.ok) return { message: r && r.message || '' };
+  token = r.token; store.setItem('pmdToken', token); store.setItem('pmdMe', JSON.stringify(r.me)); store.removeItem('pmdData'); me = r.me; if (D) D.me = r.me;
+  toast(r.message); return null;
+}
+$('pickForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('pbtn').disabled = true; $('perr').textContent = '';
+  const bad = await saveLogin($('pc').value, $('pu').value, $('pn').value, $('pn2').value);
+  $('pbtn').disabled = false;
+  if (bad) { $('perr').textContent = bad.message; return; }
+  swap(() => toApp('home'));
 });
 
 function drawNav() {
@@ -569,17 +607,6 @@ function fillRows() {
 // ---------- dates ----------
 const dmy = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : iso || ''; };
 const isoDate = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
-// earliest date in the Money flow rows (dd/mm/yyyy text) per site; unparseable dates are ignored
-function firstMoney() {
-  const out = {};
-  D.flow.forEach(r => {
-    const m = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/.exec(r[1] || ''); if (!m) return;
-    const d = new Date(+m[3], +m[2] - 1, +m[1]); if (d.getMonth() !== +m[2] - 1) return;
-    const k = key(r[2]); if (!out[k] || d < out[k]) out[k] = d;
-  });
-  return out;
-}
-const dmyDate = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
 function runFor(iso) {
   const d = isoDate(iso); if (!d) return '';
   const t = new Date(), n = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - d) / 864e5);
@@ -601,12 +628,12 @@ function datesView() {
     <div class="wrap"><table><thead><tr><th>Site</th><th>PM</th><th>Engineer</th><th>Start</th><th>Finish by</th><th>Completed on</th></tr></thead><tbody id="crows"></tbody></table></div></div>`;
 }
 function fillDates() {
-  const s = dq.toLowerCase(), fm = firstMoney();
+  const s = dq.toLowerCase(), fm = D.firstMoney || {}; // dd/mm/yyyy text per site, worked out by the server
   const rows = shownSites().filter(r => (!donly || !r.start) && (!dpm || key(r.pm) === key(dpm)) && (!s || (r.name + ' ' + r.pm + ' ' + r.eng).toLowerCase().includes(s)))
     .sort((a, b) => (!a.start - !b.start) || a.start.localeCompare(b.start) || a.name.localeCompare(b.name));
   $('drows').innerHTML = rows.map(r => `<tr><td class="site" data-a="site" data-i="${r.i}">${esc(r.name)}</td><td>${esc(r.pm)}</td><td>${esc(r.eng)}</td>
    <td>${dateInp(r, 'sd', r.start, 'Start date')}</td><td>${dateInp(r, 'ed', r.end, 'Finish by')}</td><td class="st">${esc(runFor(r.start))}</td>
-   <td class="st">${fm[key(r.name)] ? dmyDate(fm[key(r.name)]) : '–'}</td><td>${dateInp(r, 'cd', '', 'Completed on')}</td><td>${openBtn(r)}</td></tr>`).join('')
+   <td class="st">${esc(fm[key(r.name)] || '–')}</td><td>${dateInp(r, 'cd', '', 'Completed on')}</td><td>${openBtn(r)}</td></tr>`).join('')
     || `<tr><td colspan="9" class="empty">${donly ? 'Every site here has a start date.' : 'No site matches.'}</td></tr>`;
 }
 function fillDone() {
@@ -643,6 +670,15 @@ function addForm() {
    <button class="btn green" data-a="addSite">Add site</button><button class="btn ghost" data-a="close">Cancel</button></div>`;
   drawerI = -1; $('drawer').hidden = false; $('shade').hidden = false; $('ns').focus();
 }
+function myLoginForm() {
+  $('drawer').innerHTML = `<button class="x" data-a="close" aria-label="Close">×</button><h2>My login</h2><div class="sub">Change your username, your password, or both. Others cannot see your password.</div>
+   <div class="formbox"><label for="ml-c">Current password</label><input id="ml-c" type="password" autocomplete="current-password">
+   <label for="ml-u">Username</label><input id="ml-u" type="text" autocomplete="username" value="${esc(me.u)}">
+   <label for="ml-n">New password</label><input id="ml-n" type="password" autocomplete="new-password">
+   <label for="ml-n2">Repeat new password</label><input id="ml-n2" type="password" autocomplete="new-password">
+   <button class="btn green" data-a="myLoginSave">Save</button><button class="btn ghost" data-a="close">Cancel</button></div>`;
+  drawerI = -1; $('drawer').hidden = false; $('shade').hidden = false; $('ml-c').focus();
+}
 function panelBtns(s, mode) {
   const b = (a, t, c) => `<button class="btn small ${c || 'ghost'}" data-a="${a}" data-i="${s.i}">${t}</button>`;
   if (owner()) {
@@ -678,6 +714,7 @@ async function openSite(i) {
    <div class="btnrow" id="sbtns">${panelBtns(s)}</div><div id="sform"></div>` +
     '<h3>Moves</h3>' + (mv.length ? table(['Date', 'What', 'From', 'To'], mv) : '<div class="note">No moves recorded for this site.</div>') + siteMoney(s);
   $('drawer').hidden = false; $('shade').hidden = false;
+  loadFlow(s, i);
   if (!s.fileId) return;
   const r = await call('siteTabs', s.row);
   if (drawerI !== i || !$('dtabs')) return; // closed, or another site opened meanwhile
@@ -685,12 +722,17 @@ async function openSite(i) {
 }
 // after a change: reload the data, then show the same site again (its index may have moved)
 async function reopen(row) { await loadData(); const j = D.sites.findIndex(x => x.row === row); if (j >= 0) openSite(j); else closeSite(); }
-// this site's rows from Money track (any cell names the site) and Money flow ("At site" column)
+// this site's rows from Money track (any cell names the site); Money flow comes from the server (siteFlow) after the panel is drawn
 function siteMoney(s) {
   const k = key(s.name), secs = D.moneyTrack.sections.map(x => [x, x.rows.filter(r => r.some(c => key(c) === k))]).filter(x => x[1].length);
-  const fl = D.flow.filter(r => key(r[2]) === k);
   return '<h3>Money track</h3>' + (secs.length ? secs.map(([x, r]) => `<h4>${esc(x.title.replace(/\s*\(\d+\)\s*$/, ''))} (${r.length})</h4>${table(x.head, r)}`).join('') : '<div class="note">Nothing in the money track for this site.</div>') +
-    `<h3>Money flow (${fl.length} ${fl.length === 1 ? 'step' : 'steps'})</h3>${table(['Cheque', 'Date', 'At site', 'What happened', 'Paid to / from', 'Rs'], fl, [5])}`;
+    '<div id="sflow"><h3>Money flow</h3><div class="note">Loading money flow…</div></div>';
+}
+async function loadFlow(s, i) {
+  let rows = flowMem[s.row];
+  if (!rows) { const r = await call('siteFlow', s.row); rows = r && r.ok ? (flowMem[s.row] = r.rows) : null; }
+  if (drawerI !== i || !$('sflow')) return; // closed, or another site opened meanwhile
+  $('sflow').innerHTML = rows ? `<h3>Money flow (${rows.length} ${rows.length === 1 ? 'step' : 'steps'})</h3>${table(['Cheque', 'Date', 'At site', 'What happened', 'Paid to / from', 'Rs'], rows, [5])}` : '<h3>Money flow</h3><div class="note">Could not load the money flow.</div>';
 }
 function closeSite() { drawerI = -1; $('drawer').hidden = true; $('shade').hidden = true; }
 
@@ -815,6 +857,7 @@ function bkOverview(t) {
 function bkMoney(t) {
   const h = hdrOf(t); if (h < 0) return bkGeneric(t);
   const hd = t.rows[h].c.slice(0, 8).map(txt), R = t.rows.slice(h + 1).filter(r => r.c.slice(0, 8).some(txt));
+  const st = D.sites[bookI], canAdd = st && isTrial(st) && !st.removed && (owner() || key(st.pm) === key(me.pm));
   const isIn = r => /received/i.test(r.c[2]), isOut = r => /paid/i.test(r.c[2]), sum = f => R.filter(f).reduce((n, r) => n + (nv(r.c[4]) || 0), 0);
   const a = sum(isIn), b = sum(isOut), types = [...new Set(R.map(r => txt(r.c[2])).filter(Boolean))];
   bookRows = () => {
@@ -825,7 +868,22 @@ function bkMoney(t) {
         : j === 2 ? `<td data-l="${esc(hd[2])}">${ty ? pill(ty, isIn(r) ? 'g' : isOut(r) ? 'd' : '') : ''}</td>` : tdc(r.c[j], hd[j])).join('')}</tr>`; }).join('') || `<tr><td colspan="8" class="empty">No entries match.</td></tr>`}</tbody></table></div>`;
   };
   return kpis([['Money in', rsv(Math.round(a).toLocaleString('en-US'))], ['Money out', rsv(Math.round(b).toLocaleString('en-US'))], ['Balance', rsv(Math.round(a - b).toLocaleString('en-US')), a - b < 0 ? 'neg' : '']]) +
-    `<div class="panel bk">${chipsHtml([['', 'All', R.length]].concat(types.map(x => [x, x, R.filter(r => txt(r.c[2]) === x).length])))}<div class="tools"><input type="search" placeholder="Search date, phase, name or note" value="${esc(bookQ)}" data-in="bq" aria-label="Search money entries"></div><div id="bkrows">${bookRows()}</div></div>`;
+    `<div class="panel bk">${chipsHtml([['', 'All', R.length]].concat(types.map(x => [x, x, R.filter(r => txt(r.c[2]) === x).length])))}<div class="tools"><input type="search" placeholder="Search date, phase, name or note" value="${esc(bookQ)}" data-in="bq" aria-label="Search money entries">${canAdd ? '<span class="sp"></span><button class="btn small green" data-a="mAdd">Add money entry</button>' : ''}</div><div id="bkrows">${bookRows()}</div></div>`;
+}
+
+// Add money entry (trial): the lists are the site file's own drop-downs
+function moneyDrawer(s, r) {
+  const L = r.lists || {}, fld = (id, l, list, blank) => `<label for="${id}">${l}</label>` + (list && list.length ? `<select id="${id}"${id === 'mm-t' ? ' data-c="mtype"' : ''}>${blank ? '<option value=""></option>' : '<option value="" selected disabled>Choose…</option>'}${list.map(x => `<option>${esc(x)}</option>`).join('')}</select>` : `<input id="${id}" type="text" autocomplete="off"${id === 'mm-t' ? ' data-c="mtype"' : ''}>`);
+  const t = new Date(), today = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+  $('drawer').innerHTML = `<button class="x" data-a="close" aria-label="Close">×</button><h2>Add money entry</h2><div class="sub">${esc(s.name)} · goes into the site file's Money tab, same as typing it in the Sheet.</div>
+   <div class="formbox"><label for="mm-d">Date</label><input id="mm-d" type="date" value="${today}" min="2000-01-01" max="2100-12-31">
+   ${fld('mm-f', 'Phase', L.phase)}${fld('mm-t', 'Type', L.type)}
+   <label for="mm-p">Received from / Paid to</label><input id="mm-p" type="text" autocomplete="off"><datalist id="mm-sites">${(r.sites || []).map(x => `<option value="${esc(x)}"></option>`).join('')}</datalist>
+   <label for="mm-a">Amount (Rs)</label><input id="mm-a" type="text" inputmode="decimal" autocomplete="off">
+   ${fld('mm-m', 'Mode', L.mode, 1)}${fld('mm-b', 'Handled by', L.by, 1)}
+   <label for="mm-n">Note</label><input id="mm-n" type="text" autocomplete="off">
+   <button class="btn green" data-a="mSave">Save entry</button><button class="btn ghost" data-a="close">Cancel</button></div>`;
+  drawerI = -1; $('drawer').hidden = false; $('shade').hidden = false; $('mm-d').focus();
 }
 
 // ----- Client BOQ
@@ -926,8 +984,8 @@ function personTable(head, rows, numCols) {
 function usersView() {
   if (!U) return '<div class="panel empty">Loading logins…</div>';
   return `<div class="panel"><h3>Logins (${U.length})</h3><div class="addrow"><input id="nu" placeholder="Username" aria-label="Username" autocomplete="off"><input id="npw" type="password" placeholder="Password" aria-label="Password" autocomplete="new-password"><select id="nrole" data-c="role" aria-label="Role"><option value="pm">PM</option><option value="owner">Owner</option></select><select id="npmu" aria-label="PM">${D.pms.map(p => `<option>${esc(p.name)}</option>`).join('')}</select><button class="btn" data-a="addUser">Make login</button></div>
-   <p class="note">A PM login sees only that PM's sites. An Owner login sees everything. Passwords are stored scrambled; if someone forgets, set a new one here.</p>
-   <div class="wrap"><table><thead><tr><th>Username</th><th>Role</th><th>PM</th><th>Last login</th><th></th></tr></thead><tbody>${U.map(x => `<tr><td><b>${esc(x.u)}</b></td><td>${x.role === 'owner' ? 'Owner' : 'PM'}</td><td>${esc(x.pm || 'All sites')}</td><td>${esc(x.last || 'never')}</td><td>${
+   <p class="note">A PM login sees only that PM's sites. An Owner login sees everything. New logins and reset passwords are temporary: the person picks their own username and password at the next login, and only they know it after that. If someone forgets, set a new one here.</p>
+   <div class="wrap"><table><thead><tr><th>Username</th><th>Role</th><th>PM</th><th>Last login</th><th></th></tr></thead><tbody>${U.map(x => `<tr><td><b>${esc(x.u)}</b></td><td>${x.role === 'owner' ? 'Owner' : 'PM'}</td><td>${esc(x.pm || 'All sites')}</td><td>${x.must ? 'Must pick own login' : esc(x.last || 'never')}</td><td>${
      pwFor === x.u ? `<span class="pwrow"><input id="pwn" type="password" placeholder="New password" aria-label="New password" autocomplete="new-password"><button class="btn small green" data-a="pwSave" data-u="${esc(x.u)}">Save</button><button class="btn small ghost" data-a="pwOpen" data-u="">Cancel</button></span>`
        : `<button class="btn small ghost" data-a="pwOpen" data-u="${esc(x.u)}">Set new password</button>`}${x.u === me.u ? '' : ` <button class="btn small ghost" data-a="rm" data-u="${esc(x.u)}">${rmFor === x.u ? 'Sure? Click again' : 'Remove'}</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
@@ -950,6 +1008,17 @@ async function act(a, el) {
     case 'sort': sortUp = sortK === d.k ? !sortUp : true; sortK = d.k; return draw();
     case 'site': return openSite(Number(d.i));
     case 'close': return closeSite();
+    case 'myLogin': return myLoginForm();
+    case 'myLoginSave': {
+      const bad = await saveLogin($('ml-c').value, $('ml-u').value, $('ml-n').value, $('ml-n2').value);
+      if (bad) { if (bad.message) toast(bad.message); return; }
+      drawNav(); return closeSite();
+    }
+    case 'mAdd': { const st = D.sites[bookI], r = await call('moneyForm', st.row); if (r && r.ok) moneyDrawer(st, r); return; }
+    case 'mSave': {
+      const st = D.sites[bookI], e = {}; [['date', 'd'], ['phase', 'f'], ['type', 't'], ['party', 'p'], ['amount', 'a'], ['mode', 'm'], ['by', 'b'], ['note', 'n']].forEach(([k, x]) => e[k] = $('mm-' + x).value);
+      return done(await call('addMoney', st.row, e), async () => { closeSite(); await loadBook(bookI, true); });
+    }
     case 'book': return openBook(Number(d.i), d.t);
     case 'bookBack': return go(bookFrom);
     case 'bookRefresh': return loadBook(bookI, true);
@@ -1040,6 +1109,7 @@ document.addEventListener('change', async e => {
     await loadData(); window.scrollTo(0, y);
   }
   else if (c === 'role') $('npmu').hidden = el.value !== 'pm';
+  else if (c === 'mtype') { const p = $('mm-p'); if (/transfer/i.test(el.value)) p.setAttribute('list', 'mm-sites'); else p.removeAttribute('list'); } // the site list only for transfers
   else if (c === 'pm' || (c === 'eng' && el.value)) { // pm / eng select on a site row; pm '' = Not allocated
     const s = D.sites[el.dataset.i];
     if (c === 'pm' && !owner() && !confirm(moveAsk(s, el.value))) { el.value = s.pm; return; } // cancelled: put the select back
@@ -1068,10 +1138,10 @@ document.addEventListener('keydown', e => {
   // quick start: the last data saved on this device shows at once, then one getData call refreshes it (it also checks the login)
   let saved = null, savedMe = null;
   try { saved = JSON.parse(store.getItem('pmdData') || 'null'); savedMe = JSON.parse(store.getItem('pmdMe') || 'null'); } catch (e) { /* bad copy: start normally */ }
-  if (saved && saved.t === token && saved.D && saved.D.me) { useData(saved.D); return toApp('home'); }
-  if (savedMe) { me = savedMe; return toApp('home'); }
+  if (saved && saved.t === token && saved.D && saved.D.me) { useData(saved.D); return me.must ? showPick() : toApp('home'); }
+  if (savedMe) { me = savedMe; return me.must ? showPick() : toApp('home'); }
   let r; try { r = await run('whoami', token); } catch (e) { r = null; } // logged in before quick start existed
-  if (r && r.ok) { me = r.me; store.setItem('pmdMe', JSON.stringify(me)); toApp('home'); } else showPub();
+  if (r && r.ok) { me = r.me; store.setItem('pmdMe', JSON.stringify(me)); if (me.must) showPick(); else toApp('home'); } else showPub();
 })();
 
 // pointer sheen on the hero and tiles (the "liquid" feel); not for touch or reduced motion
