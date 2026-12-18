@@ -137,6 +137,7 @@ td.yes{color:var(--green);font-weight:800;text-align:center}
 td.no{color:var(--red);font-weight:800;text-align:center}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .tools .chk{margin-left:4px}
+input.edit{background:var(--yellow);border:1px solid var(--yellow-edge);padding:5px 8px;border-radius:3px}
 </style></head>
 <body>
 <section id="pub" hidden>
@@ -186,13 +187,14 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&a
 const key = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase();
 const store = (() => { try { localStorage.setItem('t', '1'); localStorage.removeItem('t'); return localStorage; } catch (e) { return { getItem: () => null, setItem: () => {}, removeItem: () => {} }; } })();
 const TABS = { 'FIND SITE': 'Overview (profit and loss)', 'BOQ': 'Client BOQ', 'ESTIMATE': 'Estimate (type here)', 'ESTIMATE BOQ': 'Estimate BOQ (our cost)', 'BOQ vs ESTIMATE': 'BOQ vs Estimate', 'MONEY': 'Money in and out', 'ORDER CHECK': 'Order check' };
-const COLS = [['Site', 'name'], ['PM', 'pm'], ['Engineer', 'eng'], ['Contract', 'contract'], ['Received', 'received'], ['To receive', 'toReceive'], ['Cost so far', 'cost'], ['Cash in hand', 'cash'], ['Vendor due', 'vendorDue'], ['Profit', 'profit'], ['Delay', 'delay'], ['Data', 'data'], ['Status', 'status']];
+const COLS = [['Site', 'name'], ['PM', 'pm'], ['Engineer', 'eng'], ['Start', 'start'], ['Contract', 'contract'], ['Received', 'received'], ['To receive', 'toReceive'], ['Cost so far', 'cost'], ['Cash in hand', 'cash'], ['Vendor due', 'vendorDue'], ['Profit', 'profit'], ['Delay', 'delay'], ['Data', 'data'], ['Status', 'status']];
 const NUMK = ['contract', 'received', 'toReceive', 'cost', 'cash', 'vendorDue', 'profit', 'delay', 'data'];
 const fileUrl = id => 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(id) + '/edit';
 
 
 let token = store.getItem('pmdToken') || '', me = null, D = null, U = null, pending = '', failed = false;
 let view = 'home', asPm = '', q = '', stat = '', sortK = 'name', sortUp = true, pwFor = '', rmFor = '', drawerI = -1;
+let dq = '', dpm = '', donly = false;
 let mq = '', mpm = '', mshow = 'shown', eq = '', epm = '', eonly = true;
 const owner = () => me && me.role === 'owner';
 const OWNER_ONLY = ['all', 'manage', 'add', 'people', 'users'];
@@ -202,6 +204,7 @@ const TILES = [
   { d: 'manage', t: 'Manage sites', s: 'Assign PM / engineer, show or hide sites', pub: 1 },
   { d: 'add', t: 'Add a new site', s: 'Name, PM and engineer', pub: 1 },
   { d: 'entry', t: 'Data entry check', s: 'What is filled and what is missing', pub: 1 },
+  { d: 'dates', t: 'Start dates', s: 'When each site started and must finish', pub: 1 },
   { d: 'problems', t: 'Problems', s: 'Things to fix', pub: 1 },
   { d: 'money', t: 'Money track', s: 'Every rupee in, moved and out', pub: 1 },
   { d: 'flow', t: 'Money flow', s: 'Every step of every cheque' },
@@ -226,7 +229,7 @@ async function call(fn, ...a) {
 
 function resetSession() {
   token = ''; store.removeItem('pmdToken'); me = null; D = null; U = null; failed = false; closeSite();
-  view = 'home'; asPm = ''; q = ''; stat = ''; mq = ''; mpm = ''; mshow = 'shown'; eq = ''; epm = ''; eonly = true; pwFor = ''; rmFor = '';
+  view = 'home'; asPm = ''; q = ''; stat = ''; mq = ''; mpm = ''; mshow = 'shown'; eq = ''; epm = ''; eonly = true; dq = ''; dpm = ''; donly = false; pwFor = ''; rmFor = '';
 }
 const showOnly = id => ['pub', 'login', 'app'].forEach(x => $(x).hidden = x !== id);
 const tileHtml = (t, cnt) => `<button class="tile" data-a="tile" data-v="${t.d}"><b>${esc(t.t)}</b><span>${esc(t.s)}</span>${cnt ? `<em>${esc(cnt)}</em>` : ''}</button>`;
@@ -261,7 +264,7 @@ $('loginForm').addEventListener('submit', async e => {
 function drawNav() {
   if (!me) return;
   $('who').innerHTML = owner() ? '<b>Owner</b> (' + esc(me.u) + ')' : '<b>' + esc(me.pm) + '</b> · PM';
-  const tabs = [['home', 'Home'], ['sites', 'Sites'], ['entry', 'Data entry'], ['problems', 'Problems'], ['money', 'Money track'], ['flow', 'Money flow']]
+  const tabs = [['home', 'Home'], ['sites', 'Sites'], ['entry', 'Data entry'], ['dates', 'Start dates'], ['problems', 'Problems'], ['money', 'Money track'], ['flow', 'Money flow']]
     .concat(owner() ? [['manage', 'Manage sites'], ['add', 'Add site'], ['people', 'PMs and engineers'], ['users', 'Logins']] : []);
   $('nav').innerHTML = tabs.map(t => `<button class="${view === t[0] ? 'on' : ''}" data-a="go" data-v="${t[0]}">${t[1]}</button>`).join('');
 }
@@ -269,8 +272,8 @@ function draw() {
   if (!me) return;
   drawNav();
   if (!D && view !== 'home') { $('main').innerHTML = failed ? '<div class="panel empty">Could not load the sites. <button class="btn small" data-a="reload">Try again</button></div>' : '<div class="panel empty">Loading…</div>'; return; }
-  $('main').innerHTML = ({ home: homeView, sites: sitesView, manage: manageView, add: addView, entry: entryView, problems: problemsView, money: moneyView, flow: flowView, people: peopleView, users: usersView })[view]();
-  if (view === 'sites') fillRows(); else if (view === 'manage') fillManage(); else if (view === 'entry') fillEntry();
+  $('main').innerHTML = ({ home: homeView, sites: sitesView, manage: manageView, add: addView, entry: entryView, dates: datesView, problems: problemsView, money: moneyView, flow: flowView, people: peopleView, users: usersView })[view]();
+  if (view === 'sites') fillRows(); else if (view === 'manage') fillManage(); else if (view === 'entry') fillEntry(); else if (view === 'dates') fillDates();
 }
 async function go(v) {
   view = v; window.scrollTo(0, 0);
@@ -286,7 +289,7 @@ function homeView() {
   const cnt = d => {
     if (!D) return failed ? '' : 'Loading…';
     const sh = shownSites(), e = counts(sh);
-    return ({ sites: sh.length + ' sites', all: sh.length + ' sites', manage: sh.length + ' shown · ' + (D.sites.length - sh.length) + ' hidden', entry: (sh.length - e.full) + ' to complete',
+    return ({ sites: sh.length + ' sites', all: sh.length + ' sites', manage: sh.length + ' shown · ' + (D.sites.length - sh.length) + ' hidden', entry: (sh.length - e.full) + ' to complete', dates: sh.filter(x => x.start).length + ' of ' + sh.length + ' have a start date',
       problems: D.problems.length + ' to fix', money: errCount() + ' errors', flow: D.flow.length + ' steps', people: D.pms.length + ' PMs · ' + D.engineers.length + ' engineers' })[d] || '';
   };
   return `<h1 class="welcome">Welcome to Skill Sewa, ${esc(owner() ? 'Owner' : me.pm)}</h1>${strip}<div class="tiles">` +
@@ -340,8 +343,48 @@ function fillRows() {
   const n = x => `<td class="num ${x < 0 ? 'neg' : ''}">${rs(x)}</td>`;
   $('rows').innerHTML = rows.map(r => `<tr><td class="site" data-a="site" data-i="${r.i}">${esc(r.name)}</td>
    <td>${openBtn(r)}</td>
-   <td>${pick(r, 'pm')}</td><td>${pick(r, 'eng')}</td>${n(r.contract)}<td class="num">${rs(r.received)}<span class="mini"><i style="width:${r.contract ? Math.max(0, Math.min(100, r.received / r.contract * 100)) : 0}%"></i></span></td>${n(r.toReceive)}${n(r.cost)}${n(r.cash)}${n(r.vendorDue)}${n(r.profit)}<td class="num">${r.delay ? r.delay + ' d' : ''}</td><td class="num">${r.data}%</td><td class="st">${esc(r.status)}</td></tr>`).join('')
-    || `<tr><td colspan="14" class="empty">${q || stat ? 'No site matches. Clear the search to see all sites.' : 'No sites yet.'}</td></tr>`;
+   <td>${pick(r, 'pm')}</td><td>${pick(r, 'eng')}</td><td class="st">${esc(dmy(r.start))}</td>${n(r.contract)}<td class="num">${rs(r.received)}<span class="mini"><i style="width:${r.contract ? Math.max(0, Math.min(100, r.received / r.contract * 100)) : 0}%"></i></span></td>${n(r.toReceive)}${n(r.cost)}${n(r.cash)}${n(r.vendorDue)}${n(r.profit)}<td class="num">${r.delay ? r.delay + ' d' : ''}</td><td class="num">${r.data}%</td><td class="st">${esc(r.status)}</td></tr>`).join('')
+    || `<tr><td colspan="15" class="empty">${q || stat ? 'No site matches. Clear the search to see all sites.' : 'No sites yet.'}</td></tr>`;
+}
+
+// ---------- start dates ----------
+const dmy = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : iso || ''; };
+const isoDate = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+// earliest date in the Money flow rows (dd/mm/yyyy text) per site; unparseable dates are ignored
+function firstMoney() {
+  const out = {};
+  D.flow.forEach(r => {
+    const m = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/.exec(r[1] || ''); if (!m) return;
+    const d = new Date(+m[3], +m[2] - 1, +m[1]); if (d.getMonth() !== +m[2] - 1) return;
+    const k = key(r[2]); if (!out[k] || d < out[k]) out[k] = d;
+  });
+  return out;
+}
+const dmyDate = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+function running(iso) {
+  const d = isoDate(iso); if (!d) return '';
+  const t = new Date(), n = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - d) / 864e5);
+  const u = x => x + (x === 1 ? ' day' : ' days');
+  return n >= 0 ? u(n) : 'starts in ' + u(-n);
+}
+function datesView() {
+  const sh = shownSites(), n = sh.filter(s => s.start).length, m = sh.filter(s => s.end).length;
+  return `<div class="panel strip"><div><b>${n}</b> of <b>${sh.length}</b> sites have a start date · <b>${m}</b> have an end date</div></div>
+   <div class="panel"><div class="tools"><input type="search" placeholder="Search site, PM or engineer" value="${esc(dq)}" data-in="dq" aria-label="Search sites">` +
+    (owner() ? `<select data-c="dpm" aria-label="PM"><option value="">All PMs</option>${D.pms.map(p => `<option ${key(p.name) === key(dpm) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : '') +
+    `<label class="chk"><input type="checkbox" data-c="donly" ${donly ? 'checked' : ''}>Only sites with no start date</label></div>
+    <div class="wrap"><table><thead><tr><th>Site</th><th>PM</th><th>Engineer</th><th>Start date</th><th>End date (finish by)</th><th>Running</th><th>First money date</th><th></th></tr></thead><tbody id="drows"></tbody></table></div>
+    <p class="note">First money date is the earliest date in Money flow for the site: a hint for when work really started. Dates show as dd/mm/yyyy; the pickers follow your browser.</p></div>`;
+}
+function fillDates() {
+  const s = dq.toLowerCase(), fm = firstMoney();
+  const rows = shownSites().filter(r => (!donly || !r.start) && (!dpm || key(r.pm) === key(dpm)) && (!s || (r.name + ' ' + r.pm + ' ' + r.eng).toLowerCase().includes(s)))
+    .sort((a, b) => (!a.start - !b.start) || a.start.localeCompare(b.start) || a.name.localeCompare(b.name));
+  const inp = (r, c, v, l) => `<input type="date" class="edit" data-c="${c}" data-i="${r.i}" value="${esc(v)}" min="2000-01-01" max="2100-12-31" aria-label="${l} for ${esc(r.name)}" title="${esc(dmy(v))}">`;
+  $('drows').innerHTML = rows.map(r => `<tr><td class="site" data-a="site" data-i="${r.i}">${esc(r.name)}</td><td>${esc(r.pm)}</td><td>${esc(r.eng)}</td>
+   <td>${inp(r, 'sd', r.start, 'Start date')}</td><td>${inp(r, 'ed', r.end, 'End date')}</td><td class="st">${esc(running(r.start))}</td>
+   <td class="st">${fm[key(r.name)] ? dmyDate(fm[key(r.name)]) : '–'}</td><td>${openBtn(r)}</td></tr>`).join('')
+    || `<tr><td colspan="8" class="empty">${donly ? 'Every site here has a start date.' : 'No site matches.'}</td></tr>`;
 }
 
 // ---------- manage sites (owner) ----------
@@ -478,6 +521,16 @@ document.addEventListener('change', async e => {
   else if (c === 'mshow') { mshow = el.value; fillManage(); }
   else if (c === 'epm') { epm = el.value; fillEntry(); }
   else if (c === 'eonly') { eonly = el.checked; fillEntry(); }
+  else if (c === 'dpm') { dpm = el.value; fillDates(); }
+  else if (c === 'donly') { donly = el.checked; fillDates(); }
+  else if (c === 'sd' || c === 'ed') {
+    const s = D.sites[el.dataset.i], tr = el.closest('tr'), a = tr.querySelector('[data-c=sd]'), b = tr.querySelector('[data-c=ed]'), y = window.scrollY;
+    a.disabled = b.disabled = true;
+    const r = await call('setDates', s.row, s.name, a.value, b.value);
+    if (r && r.ok) toast(r.message); else { a.value = s.start; b.value = s.end; } // the server said no: put the old dates back
+    await loadData(); window.scrollTo(0, y);
+    a.disabled = b.disabled = false;
+  }
   else if (c === 'role') $('npmu').hidden = el.value !== 'pm';
   else if (c === 'show') {
     const s = D.sites[el.dataset.i], want = el.checked; el.disabled = true;
@@ -494,7 +547,7 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('input', e => {
   const k = e.target.dataset.in; if (!k) return;
-  if (k === 'q') { q = e.target.value; fillRows(); } else if (k === 'mq') { mq = e.target.value; fillManage(); } else if (k === 'eq') { eq = e.target.value; fillEntry(); }
+  if (k === 'q') { q = e.target.value; fillRows(); } else if (k === 'mq') { mq = e.target.value; fillManage(); } else if (k === 'eq') { eq = e.target.value; fillEntry(); } else if (k === 'dq') { dq = e.target.value; fillDates(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSite(); });
 
