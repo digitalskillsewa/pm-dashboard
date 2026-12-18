@@ -241,7 +241,7 @@ function run(fn, ...args) {
   return new Promise((ok, bad) => {
     if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(ok).withFailureHandler(bad)[fn](...args);
     else if (window.DEMO_API) Promise.resolve().then(() => window.DEMO_API[fn](...args)).then(ok, bad);
-    else fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }), credentials: 'omit', redirect: 'follow' })
+    else fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }), credentials: 'omit', redirect: 'follow', signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined })
       .then(r => r.json()).then(ok, bad);
   });
 }
@@ -321,7 +321,8 @@ function toApp(v) {
 function useData(r) { D = r; me = r.me; D.moves = D.moves || []; D.engineers = D.engineers || []; D.pms = D.pms || []; failed = false; D.sites.forEach((s, i) => s.i = i); }
 async function loadData() {
   if (!token) return;
-  const r = await call('getData');
+  let r = await call('getData');
+  if (r === null && token) r = await call('getData'); // one more try after a network failure or a 30 s wait
   if (!token) return;
   if (r && r.ok) {
     try { store.setItem('pmdData', JSON.stringify({ t: token, D: r })); } catch (e) { store.removeItem('pmdData'); } // too big for this browser: just skip the quick start
