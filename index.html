@@ -124,7 +124,7 @@ select.edit{background:var(--yellow);border-color:var(--yellow-edge);padding:5px
 .empty{padding:32px;text-align:center;color:var(--muted)}
 
 /* site drawer */
-#drawer{position:fixed;inset:0 0 0 auto;width:min(440px,100%);background:linear-gradient(135deg,rgba(255,255,255,.93),rgba(255,255,255,.85));border-radius:20px 0 0 20px;padding:22px;overflow-y:auto;z-index:5}
+#drawer{position:fixed;inset:0 0 0 auto;width:min(880px,100%);background:linear-gradient(135deg,rgba(255,255,255,.93),rgba(255,255,255,.85));border-radius:20px 0 0 20px;padding:22px;overflow-y:auto;z-index:5}
 #shade{position:fixed;inset:0;background:rgba(20,30,35,.4);z-index:4}
 #drawer h2{font-stretch:112%;font-weight:800;font-size:26px;margin:0 0 2px;line-height:1.1}
 #drawer .sub{color:var(--muted);margin-bottom:16px}
@@ -134,6 +134,9 @@ dd{margin:0;font-weight:600}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .tabs button{text-align:left;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font-weight:600}
 .tabs button:hover{border-color:var(--brand)}
+#drawer h3{margin:26px 0 8px;font-size:19px}#drawer h4{margin:16px 0 6px;font-size:14px;color:var(--muted)}#drawer .wrap{background:rgba(255,255,255,.7);border-radius:12px}
+.etag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;font-weight:700;vertical-align:middle}
+.money .flags span{color:var(--red)}
 .x{float:right;background:none;border:0;font-size:26px;cursor:pointer;line-height:1}
 
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -265,7 +268,7 @@ const fileUrl = id => 'https://docs.google.com/spreadsheets/d/' + encodeURICompo
 
 let token = store.getItem('pmdToken') || '', me = null, D = null, U = null, pending = '', failed = false;
 let view = 'home', asPm = '', q = '', stat = '', sortK = 'name', sortUp = true, pwFor = '', rmFor = '', drawerI = -1;
-let dq = '', dpm = '', donly = false;
+let dq = '', dpm = '', donly = false, cq = '';
 let mq = '', mpm = '', mshow = 'shown', eq = '', epm = '', eonly = true;
 const owner = () => me && me.role === 'owner';
 const OWNER_ONLY = ['all', 'manage', 'add', 'people', 'users'];
@@ -276,14 +279,13 @@ const TILES = [
   { d: 'add', t: 'Add a new site', s: 'Name, PM and engineer', pub: 1 },
   { d: 'entry', t: 'Data entry check', s: 'What is filled and what is missing', pub: 1 },
   { d: 'dates', t: 'Start dates', s: 'When each site started and must finish', pub: 1 },
+  { d: 'done', t: 'Completed sites', s: 'Finished sites, out of the running lists', pub: 1 },
   { d: 'problems', t: 'Problems', s: 'Things to fix', pub: 1 },
-  { d: 'money', t: 'Money track', s: 'Every rupee in, moved and out', pub: 1 },
-  { d: 'flow', t: 'Money flow', s: 'Every step of every cheque' },
   { d: 'people', t: 'Logins and people', s: 'PMs, engineers and passwords', pub: 1 }
 ];
 const allowed = d => d === 'home' || !OWNER_ONLY.includes(d) || owner();
 const resolve = d => !d ? 'home' : allowed(d) ? (d === 'all' ? 'sites' : d) : 'home';
-const shownSites = () => D.sites.filter(s => s.shown);
+const shownSites = () => D.sites.filter(s => s.shown && !s.done); // completed sites leave every running list
 const counts = l => ({ full: l.filter(s => s.data === 100).length, none: l.filter(s => s.data === 0).length, part: l.filter(s => s.data > 0 && s.data < 100).length });
 const sumText = c => `<b>${c.full}</b> complete (100%) · <b>${c.part}</b> partly filled · <b>${c.none}</b> not started (0%)`;
 
@@ -335,7 +337,7 @@ $('loginForm').addEventListener('submit', async e => {
 function drawNav() {
   if (!me) return;
   $('who').innerHTML = owner() ? '<b>Owner</b> (' + esc(me.u) + ')' : '<b>' + esc(me.pm) + '</b> · PM';
-  const tabs = [['home', 'Home'], ['sites', 'Sites'], ['entry', 'Data entry'], ['dates', 'Start dates'], ['problems', 'Problems'], ['money', 'Money track'], ['flow', 'Money flow']]
+  const tabs = [['home', 'Home'], ['sites', 'Sites'], ['entry', 'Data entry'], ['dates', 'Start dates'], ['done', 'Completed sites'], ['problems', 'Problems']]
     .concat(owner() ? [['manage', 'Manage sites'], ['add', 'Add site'], ['people', 'PMs and engineers'], ['users', 'Logins']] : []);
   $('nav').innerHTML = tabs.map(t => `<button class="${view === t[0] ? 'on' : ''}" data-a="go" data-v="${t[0]}">${t[1]}</button>`).join('');
 }
@@ -343,8 +345,8 @@ function draw() {
   if (!me) return;
   drawNav();
   if (!D && view !== 'home') { $('main').innerHTML = failed ? '<div class="panel empty">Could not load the sites. <button class="btn small" data-a="reload">Try again</button></div>' : '<div class="panel empty">Loading…</div>'; return; }
-  $('main').innerHTML = ({ home: homeView, sites: sitesView, manage: manageView, add: addView, entry: entryView, dates: datesView, problems: problemsView, money: moneyView, flow: flowView, people: peopleView, users: usersView })[view]();
-  if (view === 'sites') fillRows(); else if (view === 'manage') fillManage(); else if (view === 'entry') fillEntry(); else if (view === 'dates') fillDates();
+  $('main').innerHTML = ({ home: homeView, sites: sitesView, manage: manageView, add: addView, entry: entryView, dates: datesView, problems: problemsView, done: doneView, people: peopleView, users: usersView })[view]();
+  if (view === 'sites') fillRows(); else if (view === 'manage') fillManage(); else if (view === 'entry') fillEntry(); else if (view === 'dates') fillDates(); else if (view === 'done') fillDone();
 }
 async function go(v) {
   view = v; window.scrollTo(0, 0);
@@ -362,20 +364,21 @@ function homeView() {
     if (!D) return failed ? '' : 'Loading…';
     const sh = shownSites(), e = counts(sh);
     return ({ sites: sh.length + ' sites', all: sh.length + ' sites', manage: sh.length + ' shown · ' + (D.sites.length - sh.length) + ' hidden', entry: (sh.length - e.full) + ' to complete', dates: sh.filter(x => x.start).length + ' of ' + sh.length + ' have a start date',
-      problems: D.problems.length + ' to fix', money: errCount() + ' errors', flow: D.flow.length + ' steps', people: D.pms.length + ' PMs · ' + D.engineers.length + ' engineers' })[d] || '';
+      problems: D.problems.length + ' to fix', done: D.sites.filter(x => x.done).length + ' completed', people: D.pms.length + ' PMs · ' + D.engineers.length + ' engineers' })[d] || '';
   };
   return `<div class="glass hero sm"><div class="plate"><img src="${ASSET}logo.jpg" width="788" height="327" alt="Skill Sewa"></div><div><h1>Welcome to the Skill Sewa Dashboard</h1><p>Namaste, ${esc(owner() ? 'Owner' : me.pm)}</p></div></div>${strip}<div class="tiles">` +
     TILES.filter(t => allowed(t.d) && !(owner() && t.d === 'sites')).map(t => tileHtml(t, cnt(t.d))).join('') + '</div>';
 }
 
 // ---------- sites ----------
-const vis = () => D.sites.filter(s => s.shown && (!asPm || key(s.pm) === key(asPm)));
+const vis = () => D.sites.filter(s => s.shown && !s.done && (!asPm || key(s.pm) === key(asPm)));
 // the owner "looking at a PM": keep rows that name the PM or one of their sites
 function rowsOf(rows) {
   if (!asPm) return rows;
   const want = new Set([key(asPm)].concat(vis().map(s => key(s.name))));
   return rows.filter(r => r.some(c => want.has(key(c)) && key(c) !== ''));
 }
+const errSites = () => new Set(D.moneyTrack.sections.filter(s => /error/i.test(s.title)).flatMap(s => s.rows.map(r => key(r[0]))));
 const errCount = () => D.moneyTrack.sections.filter(s => /error/i.test(s.title)).reduce((n, s) => n + rowsOf(s.rows).length, 0);
 
 function sitesView() {
@@ -393,7 +396,7 @@ function sitesView() {
    <div><div class="big">${rs(rcv)}</div><div class="lbl">received (Rs)</div></div>
    <div><div class="big">${rs(left)}</div><div class="lbl">still to receive (Rs)</div></div></div>
    <div class="bar" title="${pct}% of contract received"><i style="width:${pct}%"></i></div><div class="lbl">${pct}% of the contract amount is received</div>
-   <div class="flags"><a data-a="go" data-v="problems">${rowsOf(D.problems).length} problems to fix</a><a data-a="go" data-v="money">${errCount()} money errors</a></div></div>`;
+   <div class="flags"><a data-a="go" data-v="problems">${rowsOf(D.problems).length} problems to fix</a><span>${errCount()} money errors (marked in the list; open the site to see them)</span></div></div>`;
   const statuses = [...new Set(all.map(s => s.status).filter(Boolean))];
   h += `<div class="panel"><div class="tools"><input type="search" placeholder="Search site, PM or engineer" value="${esc(q)}" data-in="q" aria-label="Search sites">
    <select data-c="stat" aria-label="Status"><option value="">All statuses</option>${statuses.map(s => `<option ${s === stat ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span>
@@ -412,8 +415,8 @@ function fillRows() {
   const s = q.toLowerCase();
   const rows = vis().filter(r => (!stat || r.status === stat) && (!s || (r.name + ' ' + r.pm + ' ' + r.eng + ' ' + r.loc).toLowerCase().includes(s)))
     .sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * (sortUp ? 1 : -1); });
-  const n = x => `<td class="num ${x < 0 ? 'neg' : ''}">${rs(x)}</td>`;
-  $('rows').innerHTML = rows.map(r => `<tr><td class="site" data-a="site" data-i="${r.i}">${esc(r.name)}</td>
+  const n = x => `<td class="num ${x < 0 ? 'neg' : ''}">${rs(x)}</td>`, bad = errSites();
+  $('rows').innerHTML = rows.map(r => `<tr><td class="site" data-a="site" data-i="${r.i}">${esc(r.name)}${bad.has(key(r.name)) ? '<span class="etag">money error</span>' : ''}</td>
    <td>${openBtn(r)}</td>
    <td>${pick(r, 'pm')}</td><td>${pick(r, 'eng')}</td><td class="st">${esc(dmy(r.start))}</td>${n(r.contract)}<td class="num">${rs(r.received)}<span class="mini"><i style="width:${r.contract ? Math.max(0, Math.min(100, r.received / r.contract * 100)) : 0}%"></i></span></td>${n(r.toReceive)}${n(r.cost)}${n(r.cash)}${n(r.vendorDue)}${n(r.profit)}<td class="num">${r.delay ? r.delay + ' d' : ''}</td><td class="num">${r.data}%</td><td class="st">${esc(r.status)}</td></tr>`).join('')
     || `<tr><td colspan="15" class="empty">${q || stat ? 'No site matches. Clear the search to see all sites.' : 'No sites yet.'}</td></tr>`;
@@ -512,14 +515,21 @@ async function openSite(i) {
   const s = D.sites[i]; drawerI = i;
   const money = (l, v, neg) => `<dt>${l}</dt><dd class="${neg && v < 0 ? 'neg' : ''}">Rs ${rs(v)}</dd>`;
   $('drawer').innerHTML = `<button class="x" data-a="close" aria-label="Close">×</button><h2>${esc(s.name)}</h2><div class="sub">${esc(s.loc || 'Location not entered')}</div>
-   <dl><dt>PM</dt><dd>${esc(s.pm)}</dd><dt>Engineer</dt><dd>${esc(s.eng)}</dd>${money('Contract', s.contract)}${money('Received', s.received)}${money('Still to receive', s.toReceive)}${money('Cost so far', s.cost)}${money('Cash in hand', s.cash)}${money('Vendor due', s.vendorDue)}${money('Profit on work done', s.profit, 1)}<dt>Data filled</dt><dd>${s.data}%</dd><dt>Status</dt><dd>${esc(s.status)}</dd></dl>` +
+   <dl><dt>PM</dt><dd>${esc(s.pm)}</dd><dt>Engineer</dt><dd>${esc(s.eng)}</dd>${money('Contract', s.contract)}${money('Received', s.received)}${money('Still to receive', s.toReceive)}${money('Cost so far', s.cost)}${money('Cash in hand', s.cash)}${money('Vendor due', s.vendorDue)}${money('Profit on work done', s.profit, 1)}${s.done ? `<dt>Completed on</dt><dd>${esc(dmy(s.done))}</dd>` : ''}<dt>Data filled</dt><dd>${s.data}%</dd><dt>Status</dt><dd>${esc(s.status)}</dd></dl>` +
     (s.fileId ? `<a class="btn green big" target="_blank" rel="noopener" href="${fileUrl(s.fileId)}">Open ${esc(s.name)}'s Google Sheet</a><div class="tabs" id="dtabs"><div class="note">Loading tabs…</div></div>`
-      : '<div class="note">This site has no site file yet. The owner makes one.</div>');
+      : '<div class="note">This site has no site file yet. The owner makes one.</div>') + siteMoney(s);
   $('drawer').hidden = false; $('shade').hidden = false;
   if (!s.fileId) return;
   const r = await call('siteTabs', s.row);
   if (drawerI !== i || !$('dtabs')) return; // closed, or another site opened meanwhile
   $('dtabs').innerHTML = r && r.ok ? r.tabs.map(t => `<a target="_blank" rel="noopener" href="${fileUrl(r.fileId)}#gid=${encodeURIComponent(t[1])}">${esc(TABS[t[0]] || t[0])}</a>`).join('') : '<div class="note">Could not load the tabs.</div>';
+}
+// this site's rows from Money track (any cell names the site) and Money flow ("At site" column)
+function siteMoney(s) {
+  const k = key(s.name), secs = D.moneyTrack.sections.map(x => [x, x.rows.filter(r => r.some(c => key(c) === k))]).filter(x => x[1].length);
+  const fl = D.flow.filter(r => key(r[2]) === k);
+  return '<h3>Money track</h3>' + (secs.length ? secs.map(([x, r]) => `<h4>${esc(x.title.replace(/\s*\(\d+\)\s*$/, ''))} (${r.length})</h4>${table(x.head, r)}`).join('') : '<div class="note">Nothing in the money track for this site.</div>') +
+    `<h3>Money flow (${fl.length} ${fl.length === 1 ? 'step' : 'steps'})</h3>${table(['Cheque', 'Date', 'At site', 'What happened', 'Paid to / from', 'Rs'], fl, [5])}`;
 }
 function closeSite() { drawerI = -1; $('drawer').hidden = true; $('shade').hidden = true; }
 
@@ -528,13 +538,27 @@ function table(head, rows, numCols = []) {
   return `<div class="wrap"><table><thead><tr>${head.map((h, i) => `<th class="${numCols.includes(i) ? 'num' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${numCols.includes(i) ? 'num' : ''}">${esc(c)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${head.length}" class="empty">Nothing here. All clear.</td></tr>`}</tbody></table></div>`;
 }
 function problemsView() { const r = rowsOf(D.problems); return `<div class="panel"><h3>Problems to fix (${r.length})</h3><p class="note">Each row is one problem. Fix it where the last column says; the row goes away by itself.</p>${table(['Site', 'PM', 'Problem', 'Detail', 'Where to fix'], r)}</div>`; }
-function moneyView() {
-  const m = D.moneyTrack;
-  return `<div class="panel"><h3>Money track</h3><p class="note">${esc(m.summary || 'Every rupee from the day it comes in until it is spent.')}</p></div>` +
-    m.sections.map(s => { const r = rowsOf(s.rows), n = s.title.match(/\((\d+)\)\s*$/); // the sheet's own count when nothing is filtered (an empty section shows a 'None' row)
-      return `<div class="panel" style="margin-top:16px"><h3>${esc(s.title.replace(/\s*\(\d+\)\s*$/, ''))} (${owner() && !asPm && n ? n[1] : r.length})</h3>${table(s.head, r)}</div>`; }).join('');
+
+// ---------- completed sites ----------
+const doneHead = last => `<thead><tr><th>Site</th><th>PM</th><th>Engineer</th><th>Start</th><th class="num">Contract</th><th class="num">Received</th>${last}</tr></thead>`;
+const doneRow = (s, tail) => `<tr><td class="site" data-a="site" data-i="${s.i}">${esc(s.name)}</td><td>${esc(s.pm)}</td><td>${esc(s.eng)}</td><td>${esc(dmy(s.start))}</td><td class="num">${rs(s.contract)}</td><td class="num">${rs(s.received)}</td>${tail}</tr>`;
+const doneTick = (s, on) => `<td><label class="chk"><input type="checkbox" ${on ? 'checked' : ''} data-c="done" data-i="${s.i}" aria-label="${esc(s.name)} completed"> Completed</label></td>`;
+function doneView() {
+  const own = owner(), fin = D.sites.filter(s => s.done).sort((a, b) => b.done.localeCompare(a.done) || a.name.localeCompare(b.name));
+  let h = `<div class="panel"><h3>Completed sites (${fin.length})</h3><p class="note">${own ? 'Untick a site to put it back with the running sites.' : 'The owner ticks a site here when it is finished.'}</p>
+   <div class="wrap"><table>${doneHead('<th>Completed on</th>' + (own ? '<th></th>' : ''))}<tbody>` +
+    (fin.map(s => doneRow(s, `<td>${esc(dmy(s.done))}</td>` + (own ? doneTick(s, true) : ''))).join('') || '<tr><td colspan="8" class="empty">No completed sites yet.</td></tr>') + '</tbody></table></div></div>';
+  if (own) h += `<div class="panel" style="margin-top:16px"><h3>Running sites (${shownSites().length})</h3><p class="note">Tick a site when the work is finished. It moves up to Completed sites and leaves Sites, Data entry and Start dates. Nothing is deleted.</p>
+   <div class="tools"><input type="search" placeholder="Search site, PM or engineer" value="${esc(cq)}" data-in="cq" aria-label="Search running sites"></div>
+   <div class="wrap"><table>${doneHead('<th></th>')}<tbody id="crows"></tbody></table></div></div>`;
+  return h;
 }
-function flowView() { return `<div class="panel"><h3>Money flow</h3><p class="note">Every step of every cheque.</p>${table(['Cheque', 'Date', 'At site', 'What happened', 'Paid to / from', 'Rs'], rowsOf(D.flow), [5])}</div>`; }
+function fillDone() {
+  if (!$('crows')) return;
+  const s = cq.toLowerCase();
+  $('crows').innerHTML = shownSites().filter(r => !s || (r.name + ' ' + r.pm + ' ' + r.eng + ' ' + r.loc).toLowerCase().includes(s)).sort((a, b) => a.name.localeCompare(b.name))
+    .map(r => doneRow(r, doneTick(r, false))).join('') || '<tr><td colspan="7" class="empty">No site matches.</td></tr>';
+}
 
 function peopleView() {
   const cnt = (f, n) => D.sites.filter(s => key(s[f]) === key(n));
@@ -604,6 +628,12 @@ document.addEventListener('change', async e => {
     a.disabled = b.disabled = false;
   }
   else if (c === 'role') $('npmu').hidden = el.value !== 'pm';
+  else if (c === 'done') {
+    const s = D.sites[el.dataset.i], want = el.checked, y = window.scrollY; el.disabled = true;
+    const r = await call('setCompleted', s.row, s.name, want);
+    if (r && r.ok) toast(r.message); else el.checked = !want; // put the tick back when the server said no
+    await loadData(); window.scrollTo(0, y);
+  }
   else if (c === 'show') {
     const s = D.sites[el.dataset.i], want = el.checked; el.disabled = true;
     const r = await call('setShown', s.row, s.name, want);
@@ -619,7 +649,7 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('input', e => {
   const k = e.target.dataset.in; if (!k) return;
-  if (k === 'q') { q = e.target.value; fillRows(); } else if (k === 'mq') { mq = e.target.value; fillManage(); } else if (k === 'eq') { eq = e.target.value; fillEntry(); } else if (k === 'dq') { dq = e.target.value; fillDates(); }
+  if (k === 'q') { q = e.target.value; fillRows(); } else if (k === 'mq') { mq = e.target.value; fillManage(); } else if (k === 'eq') { eq = e.target.value; fillEntry(); } else if (k === 'dq') { dq = e.target.value; fillDates(); } else if (k === 'cq') { cq = e.target.value; fillDone(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSite(); });
 
