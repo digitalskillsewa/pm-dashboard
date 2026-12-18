@@ -150,6 +150,14 @@ dd{margin:0;font-weight:600}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:12px 20px;border-radius:999px;font-weight:600;z-index:9;max-width:calc(100% - 24px)}
 #chip{position:fixed;left:14px;bottom:14px;z-index:3;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600}
 a.open{text-decoration:none;display:inline-block}
+/* site panel: what to enter | phase and open */
+.entr{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 16px}
+.ecard{background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:12px;padding:12px}
+#drawer .ecard h3{margin:0 0 8px;font-size:16px}
+.ck{display:flex;gap:8px;padding:6px 0;border-top:1px solid rgba(45,53,61,.08)}.ck .ic{font-weight:800;width:16px;flex:none}.ck.yes .ic{color:var(--brand)}.ck.no .ic{color:var(--red)}.ck b{font-size:14px}.ck>div>div{font-size:14px;color:var(--muted)}
+.efoot{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:700}
+.phase{margin-bottom:12px;font-weight:600}
+@media (max-width:640px){.entr{grid-template-columns:1fr}}
 a.btn.big{display:block;text-align:center;text-decoration:none;width:100%;padding:12px}
 .tabs a{display:block;text-align:left;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:600;color:var(--ink);text-decoration:none}
 .tabs a:hover{border-color:var(--brand)}
@@ -267,13 +275,13 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&a
 const key = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase();
 const store = (() => { try { localStorage.setItem('t', '1'); localStorage.removeItem('t'); return localStorage; } catch (e) { return { getItem: () => null, setItem: () => {}, removeItem: () => {} }; } })();
 const TABS = { 'FIND SITE': 'Overview (profit and loss)', 'BOQ': 'Client BOQ', 'ESTIMATE': 'Estimate (type here)', 'ESTIMATE BOQ': 'Estimate BOQ (our cost)', 'BOQ vs ESTIMATE': 'BOQ vs Estimate', 'MONEY': 'Money in and out', 'ORDER CHECK': 'Order check' };
-const COLS = [['Site', 'name'], ['PM', 'pm'], ['Engineer', 'eng'], ['Start', 'start'], ['Contract', 'contract'], ['Received', 'received'], ['To receive', 'toReceive'], ['Cost so far', 'cost'], ['Cash in hand', 'cash'], ['Vendor due', 'vendorDue'], ['Profit', 'profit'], ['Delay', 'delay'], ['Data', 'data'], ['Status', 'status']];
+const COLS = [['Site', 'name'], ['PM', 'pm'], ['Engineer', 'eng'], ['Phase', 'phase'], ['Start', 'start'], ['Contract', 'contract'], ['Received', 'received'], ['To receive', 'toReceive'], ['Cost so far', 'cost'], ['Cash in hand', 'cash'], ['Vendor due', 'vendorDue'], ['Profit', 'profit'], ['Delay', 'delay'], ['Data', 'data'], ['Status', 'status']];
 const NUMK = ['contract', 'received', 'toReceive', 'cost', 'cash', 'vendorDue', 'profit', 'delay', 'data'];
 const fileUrl = id => 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(id) + '/edit';
 
 
 let token = store.getItem('pmdToken') || '', me = null, D = null, U = null, pending = '', failed = false;
-let view = 'home', asPm = '', chip = '', q = '', stat = '', sortK = 'name', sortUp = true, pwFor = '', rmFor = '', drawerI = -1;
+let view = 'home', asPm = '', chip = '', q = '', stat = '', sortK = 'data', sortUp = false, pwFor = '', rmFor = '', rmPerson = '', drawerI = -1;
 let dq = '', dpm = '', donly = false;
 let eq = '', epm = '', eonly = true;
 const owner = () => me && me.role === 'owner';
@@ -289,8 +297,10 @@ const allowed = d => d === 'home' || !OWNER_ONLY.includes(d) || owner();
 const resolve = d => VIEWS.includes(d) && allowed(d) ? d : 'home';
 // "running" = not completed, not removed, not hidden; every list, count and form works on running sites only
 const isRun = s => !s.done && !s.removed && s.shown;
-const shownSites = () => D.sites.filter(isRun);
-const notAlloc = () => shownSites().filter(s => !D.pms.some(p => key(p.name) === key(s.pm)));
+// not allocated = the owner's running site whose PM is not in the PM list; those are counted apart (a PM login only gets own sites)
+const unalloc = s => owner() && !D.pms.some(p => key(p.name) === key(s.pm));
+const shownSites = () => D.sites.filter(s => isRun(s) && !unalloc(s));
+const notAlloc = () => D.sites.filter(s => isRun(s) && unalloc(s));
 const counts = l => ({ full: l.filter(s => s.data === 100).length, none: l.filter(s => s.data === 0).length, part: l.filter(s => s.data > 0 && s.data < 100).length });
 const sumText = c => `<b>${c.full}</b> complete (100%) · <b>${c.part}</b> partly filled · <b>${c.none}</b> not started (0%)`;
 
@@ -307,7 +317,7 @@ async function call(fn, ...a) {
 
 function resetSession() {
   token = ''; store.removeItem('pmdToken'); store.removeItem('pmdMe'); store.removeItem('pmdData'); me = null; D = null; U = null; failed = false; closeSite();
-  view = 'home'; asPm = ''; chip = ''; q = ''; stat = ''; eq = ''; epm = ''; eonly = true; dq = ''; dpm = ''; donly = false; pwFor = ''; rmFor = '';
+  view = 'home'; asPm = ''; chip = ''; q = ''; stat = ''; eq = ''; epm = ''; eonly = true; dq = ''; dpm = ''; donly = false; pwFor = ''; rmFor = ''; rmPerson = '';
 }
 const showOnly = id => ['pub', 'login', 'app'].forEach(x => $(x).hidden = x !== id);
 const tileHtml = (t, cnt) => `<button class="tile" data-a="tile" data-v="${t.d}"><b>${esc(t.t)}</b><span>${esc(t.s)}</span>${cnt ? `<em>${esc(cnt)}</em>` : ''}</button>`;
@@ -371,7 +381,7 @@ function homeView() {
   else strip = `<div class="panel strip">${failed ? 'Could not load the sites. <button class="btn small" data-a="reload">Try again</button>' : 'Loading your sites…'}</div>`;
   const cnt = d => {
     if (!D) return failed ? '' : 'Loading…';
-    const sh = shownSites(), na = owner() ? notAlloc().length : 0;
+    const sh = shownSites(), na = notAlloc().length;
     return ({ sites: sh.length + ' running' + (na ? ' · ' + na + ' not allocated' : ''), people: D.pms.length + ' PMs · ' + D.engineers.length + ' engineers',
       dates: sh.filter(x => x.start).length + ' of ' + sh.length + ' have a start date', others: D.problems.length + ' problems' })[d] || '';
   };
@@ -437,7 +447,7 @@ function movedTag(s) {
   const r = D.moves.find(x => key(x[2]) === key(s.name) && /^site moved/i.test(x[1]));
   return r && key(r[4]).startsWith(key(me.pm)) && !key(r[3]).startsWith(key(me.pm)) ? `<span class="etag mv">moved to you ${esc(dmy(String(r[0]).split(' ')[0]))}</span>` : '';
 }
-const openBtn = r => r.fileId ? `<a class="open" target="_blank" rel="noopener" href="${fileUrl(r.fileId)}">Open</a>` : '<span class="open none">No file</span>';
+const openBtn = r => `<button class="open" data-a="site" data-i="${r.i}">Open</button>`;
 function fillRows() {
   const s = q.toLowerCase();
   const rows = vis().filter(r => (!stat || r.status === stat) && (!s || (r.name + ' ' + r.pm + ' ' + r.eng + ' ' + r.loc).toLowerCase().includes(s)))
@@ -445,8 +455,8 @@ function fillRows() {
   const n = x => `<td class="num ${x < 0 ? 'neg' : ''}">${rs(x)}</td>`, bad = errSites();
   $('rows').innerHTML = rows.map(r => `<tr><td class="site" data-a="site" data-i="${r.i}">${esc(r.name)}${bad.has(key(r.name)) ? '<span class="etag">money error</span>' : ''}${movedTag(r)}</td>
    <td>${openBtn(r)}</td>
-   <td>${pick(r, 'pm')}</td><td>${pick(r, 'eng')}</td><td class="st">${esc(dmy(r.start))}</td>${n(r.contract)}<td class="num">${rs(r.received)}<span class="mini"><i style="width:${r.contract ? Math.max(0, Math.min(100, r.received / r.contract * 100)) : 0}%"></i></span></td>${n(r.toReceive)}${n(r.cost)}${n(r.cash)}${n(r.vendorDue)}${n(r.profit)}<td class="num">${r.delay ? r.delay + ' d' : ''}</td><td class="num">${r.data}%</td><td class="st">${esc(r.status)}</td></tr>`).join('')
-    || `<tr><td colspan="15" class="empty">${q || stat ? 'No site matches. Clear the search to see all sites.' : 'No sites yet.'}</td></tr>`;
+   <td>${pick(r, 'pm')}</td><td>${pick(r, 'eng')}</td><td class="st">${esc(r.phase || '')}</td><td class="st">${esc(dmy(r.start))}</td>${n(r.contract)}<td class="num">${rs(r.received)}<span class="mini"><i style="width:${r.contract ? Math.max(0, Math.min(100, r.received / r.contract * 100)) : 0}%"></i></span></td>${n(r.toReceive)}${n(r.cost)}${n(r.cash)}${n(r.vendorDue)}${n(r.profit)}<td class="num">${r.delay ? r.delay + ' d' : ''}</td><td class="num">${r.data}%</td><td class="st">${esc(r.status)}</td></tr>`).join('')
+    || `<tr><td colspan="16" class="empty">${q || stat ? 'No site matches. Clear the search to see all sites.' : 'No sites yet.'}</td></tr>`;
 }
 
 // ---------- dates ----------
@@ -511,7 +521,7 @@ function entryView() {
 function fillEntry() {
   const s = eq.toLowerCase();
   const rows = shownSites().filter(r => (!eonly || r.data < 100) && (!epm || key(r.pm) === key(epm)) && (!s || (r.name + ' ' + r.pm).toLowerCase().includes(s)))
-    .sort((a, b) => a.data - b.data || a.name.localeCompare(b.name));
+    .sort((a, b) => b.data - a.data || a.name.localeCompare(b.name));
   $('erows').innerHTML = rows.map(r => { const c = r.checks;
     return `<tr><td class="site" data-a="site" data-i="${r.i}">${esc(r.name)}</td><td>${esc(r.pm)}</td>${YN(c.contract)}${YN(c.start)}${YN(c.end)}${YN(c.boq)}${YN(c.money)}${YN(c.estimate)}<td class="num">${r.data}%</td><td>${openBtn(r)}</td></tr>`; }).join('')
     || `<tr><td colspan="10" class="empty">${eonly ? 'No site is missing anything here. Well done.' : 'No site matches.'}</td></tr>`;
@@ -530,20 +540,34 @@ function panelBtns(s, mode) {
   const b = (a, t, c) => `<button class="btn small ${c || 'ghost'}" data-a="${a}" data-i="${s.i}">${t}</button>`;
   if (owner()) {
     if (s.removed) return b('bring', 'Bring back', 'green');
-    return b('sEdit', 'Edit this site') + b('sAlloc', 'Allocate to…') + (mode === 'del' ? b('sDelYes', 'Yes, remove ' + esc(s.name), 'red') + b('sCancel', 'Cancel') : b('sDel', 'Delete site'));
+    return b('sEdit', 'Edit this site') + b('sAlloc', 'Allocate to…') + (mode === 'del' ? b('sDelYes', 'Yes, remove ' + esc(s.name), 'red') + b('sCancel', 'Cancel') : b('sDel', 'Remove site'));
   }
   return key(s.pm) === key(me.pm) ? b('sEng', 'Change engineer') : '';
 }
 const sub = (i, body, save) => `<div class="subform">${body}<div class="btnrow"><button class="btn small green" data-a="${save}" data-i="${i}">Save</button><button class="btn small ghost" data-a="sCancel" data-i="${i}">Cancel</button></div></div>`;
+// the site panel's top block: what still has to be entered (left) and the way into the site file (right)
+function enterBlock(s) {
+  const c = s.checks, ed = (owner() || key(s.pm) === key(me.pm)) && !s.removed && !s.done;
+  const line = (ok, l, v) => `<div class="ck ${ok ? 'yes' : 'no'}"><span class="ic" aria-hidden="true">${ok ? '✓' : '✗'}</span><div><b>${l}</b><span class="sr">${ok ? ': done' : ': missing'}</span><div>${v}</div></div></div>`;
+  const dt = (k, l, f, v, lab) => line(c[k], l, ed ? dateInp(s, f, v, lab) : c[k] ? esc(dmy(v)) : 'Not entered yet.');
+  return `<div class="entr"><div class="ecard"><h3>What to enter</h3>
+   <div class="dpair">${dt('start', 'Start date', 'sd', s.start, 'Start date')}${dt('end', 'Finish by', 'ed', s.end, 'Finish by')}</div>
+   ${line(c.contract, 'Contract amount', c.contract ? 'Rs ' + esc(rs(s.contract)) : 'Not in the BOQ yet. Enter the contract amount in the site file\'s BOQ.')}
+   ${line(c.boq, 'Client BOQ', c.boq ? 'Entered' : 'Still the sample BOQ. Put the client\'s BOQ in the site file.')}
+   ${line(c.money, 'Money entered', c.money ? 'Entered' : 'No money entered yet. Enter money in and out in the site file.')}
+   ${line(c.estimate, 'Estimate (extra, not counted)', c.estimate ? 'Entered' : 'No estimate yet (optional).')}
+   <div class="efoot">Data filled ${s.data}%</div></div>
+  <div class="ecard"><h3>Phase</h3><div class="phase">${s.phase ? esc(s.phase) + (s.phaseSince ? ' since ' + esc(s.phaseSince) : '') : 'Not in the PM Site Tracker yet'}</div>
+   ${s.fileId ? `<a class="btn green big" target="_blank" rel="noopener" href="${fileUrl(s.fileId)}">Open this site</a><div class="tabs" id="dtabs"><div class="note">Loading tabs…</div></div>`
+     : '<div class="note">This site has no site file yet. The owner makes one.</div>'}</div></div>`;
+}
 async function openSite(i) {
   const s = D.sites[i]; drawerI = i;
   const money = (l, v, neg) => `<dt>${l}</dt><dd class="${neg && v < 0 ? 'neg' : ''}">Rs ${rs(v)}</dd>`;
   const mv = D.moves.filter(r => key(r[2]) === key(s.name)).map(r => [r[0], r[1], r[3], r[4]]);
-  $('drawer').innerHTML = `<button class="x" data-a="close" aria-label="Close">×</button><h2>${esc(s.name)}</h2><div class="sub">${esc(s.loc || 'Location not entered')}</div>
+  $('drawer').innerHTML = `<button class="x" data-a="close" aria-label="Close">×</button><h2>${esc(s.name)}</h2><div class="sub">${esc(s.loc || 'Location not entered')}</div>${enterBlock(s)}
    <dl><dt>PM</dt><dd>${esc(s.pm || 'Not allocated')}</dd><dt>Engineer</dt><dd>${esc(s.eng || '—')}</dd>${money('Contract', s.contract)}${money('Received', s.received)}${money('Still to receive', s.toReceive)}${money('Cost so far', s.cost)}${money('Cash in hand', s.cash)}${money('Vendor due', s.vendorDue)}${money('Profit on work done', s.profit, 1)}${s.done ? `<dt>Completed on</dt><dd>${esc(dmy(s.done))}</dd>` : ''}${s.removed ? `<dt>Removed on</dt><dd>${esc(dmy(s.removed))}</dd>` : ''}<dt>Data filled</dt><dd>${s.data}%</dd><dt>Status</dt><dd>${esc(s.status)}</dd></dl>
    <div class="btnrow" id="sbtns">${panelBtns(s)}</div><div id="sform"></div>` +
-    (s.fileId ? `<a class="btn green big" target="_blank" rel="noopener" href="${fileUrl(s.fileId)}">Open ${esc(s.name)}'s Google Sheet</a><div class="tabs" id="dtabs"><div class="note">Loading tabs…</div></div>`
-      : '<div class="note">This site has no site file yet. The owner makes one.</div>') +
     '<h3>Moves</h3>' + (mv.length ? table(['Date', 'What', 'From', 'To'], mv) : '<div class="note">No moves recorded for this site.</div>') + siteMoney(s);
   $('drawer').hidden = false; $('shade').hidden = false;
   if (!s.fileId) return;
@@ -573,9 +597,14 @@ function peopleView() { return peopleHtml() + '<div style="margin-top:16px">' + 
 function peopleHtml() {
   const cnt = (f, n) => shownSites().filter(s => key(s[f]) === key(n));
   return `<div class="grid2"><div class="panel"><h3>PMs (${D.pms.length})</h3><div class="addrow"><input id="npm" placeholder="New PM name" aria-label="PM name"><input id="nph" placeholder="Phone" aria-label="Phone"><input id="ng" placeholder="Gmail (to open site files)" aria-label="Gmail"><button class="btn" data-a="addPm">Add PM</button></div>
-   ${table(['PM', 'Phone', 'Gmail', 'Sites'], D.pms.map(p => [p.name, p.phone, p.gmail || '— no Gmail: cannot open files', cnt('pm', p.name).length]), [3])}</div>
+   ${personTable(['PM', 'Phone', 'Gmail', 'Sites'], D.pms.map(p => [[p.name, p.phone, p.gmail || '— no Gmail: cannot open files', cnt('pm', p.name).length], 'pm', p.name, cnt('pm', p.name).length]), [3])}</div>
    <div class="panel"><h3>Engineers (${D.engineers.length})</h3><div class="addrow"><input id="neng" placeholder="New engineer name" aria-label="Engineer name"><input id="negm" placeholder="Gmail" aria-label="Gmail"><input id="neph" placeholder="Phone" aria-label="Phone"><button class="btn" data-a="addEng">Add engineer</button></div>
-   ${table(['Engineer', 'Works under', 'Sites'], D.engineers.map(e => { const s = cnt('eng', e.name); return [e.name, [...new Set(s.map(r => r.pm))].join(', ') || '—', s.length]; }), [2])}</div></div>`;
+   ${personTable(['Engineer', 'Works under', 'Sites'], D.engineers.map(e => { const s = cnt('eng', e.name); return [[e.name, [...new Set(s.map(r => r.pm))].join(', ') || '—', s.length], 'eng', e.name, s.length]; }), [2])}</div></div>`;
+}
+// PM / engineer rows with a two-click Remove (rows: [cells, 'pm'|'eng', name, sites])
+function personTable(head, rows, numCols) {
+  const btn = ([, t, n, c]) => { const id = t + ':' + n; return `<button class="btn small ghost" data-a="rmPerson" data-t="${t}" data-n="${esc(n)}">${rmPerson === id ? (t === 'pm' ? `Sure? ${c} ${c === 1 ? "site goes" : "sites go"} to Not allocated` : 'Sure? Click again') : 'Remove'}</button>`; };
+  return `<div class="wrap"><table><thead><tr>${head.map((h, i) => `<th class="${numCols.includes(i) ? 'num' : ''}">${esc(h)}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map(r => `<tr>${r[0].map((c, i) => `<td class="${numCols.includes(i) ? 'num' : ''}">${esc(c)}</td>`).join('')}<td>${btn(r)}</td></tr>`).join('') || `<tr><td colspan="${head.length + 1}" class="empty">Nobody yet.</td></tr>`}</tbody></table></div>`;
 }
 function usersView() {
   if (!U) return '<div class="panel empty">Loading logins…</div>';
@@ -614,6 +643,11 @@ async function act(a, el) {
     case 'rm':
       if (rmFor !== d.u) { rmFor = d.u; return draw(); }
       rmFor = ''; if (!await done(await call('removeUser', d.u), loadUsers)) draw(); return;
+    case 'rmPerson': {
+      const id = d.t + ':' + d.n;
+      if (rmPerson !== id) { rmPerson = id; return draw(); }
+      rmPerson = ''; if (!await done(await call(d.t === 'pm' ? 'removePm' : 'removeEngineer', d.n), async () => { await loadData(); await loadUsers(); })) draw(); return;
+    }
     // site panel buttons
     case 'sCancel': $('sform').innerHTML = ''; $('sbtns').innerHTML = panelBtns(s); return;
     case 'sDel': $('sform').innerHTML = ''; $('sbtns').innerHTML = panelBtns(s, 'del'); return;
@@ -658,11 +692,11 @@ document.addEventListener('change', async e => {
   else if (c === 'dpm') { dpm = el.value; fillDates(); }
   else if (c === 'donly') { donly = el.checked; fillDates(); }
   else if (c === 'sd' || c === 'ed') {
-    const s = D.sites[el.dataset.i], tr = el.closest('tr'), a = tr.querySelector('[data-c=sd]'), b = tr.querySelector('[data-c=ed]'), y = window.scrollY;
+    const s = D.sites[el.dataset.i], tr = el.closest('tr,.dpair'), a = tr.querySelector('[data-c=sd]'), b = tr.querySelector('[data-c=ed]'), y = window.scrollY;
     a.disabled = b.disabled = true;
     const r = await call('setDates', s.row, s.name, a.value, b.value);
     if (r && r.ok) toast(r.message); else { a.value = s.start; b.value = s.end; } // the server said no: put the old dates back
-    await loadData(); window.scrollTo(0, y);
+    if (el.closest('#drawer')) await reopen(s.row); else { await loadData(); window.scrollTo(0, y); }
     a.disabled = b.disabled = false;
   }
   else if (c === 'cd') { // Completed on: a date moves the site to Completed, clearing it brings it back
