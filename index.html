@@ -121,6 +121,10 @@ select.edit{background:var(--yellow);border-color:var(--yellow-edge);padding:5px
 .mini i{display:block;height:100%;background:var(--brand)}
 .open{background:var(--brand);color:#fff;border:0;border-radius:999px;padding:6px 14px;font-weight:700;cursor:pointer;white-space:nowrap}
 .open:hover{background:var(--brand-deep)}
+.rmb{background:#fff;color:var(--red);border:1px solid var(--red);border-radius:999px;padding:5px 10px;margin-left:6px;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;vertical-align:top}
+.rmb svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.rmb:hover{background:rgba(200,50,40,.08)}.rmb.on{background:var(--red);color:#fff}
+@media (max-width:640px){.rmb .t{display:none}}
 .open.none{background:#c9cfcc;color:#4b5560;cursor:not-allowed}
 .empty{padding:32px;text-align:center;color:var(--muted)}
 
@@ -176,6 +180,19 @@ td .btn.small{margin-right:4px}
 .tile span{color:#46515b;font-size:14px}
 .tile em{font-style:normal;font-weight:700;color:var(--brand-deep);margin-top:auto;padding-top:8px}
 @media (hover:hover){.tile:hover{transform:translateY(-3px);border-color:#fff}}
+/* find a site */
+.find{display:flex;align-items:center;gap:12px;height:56px;padding:0 8px 0 20px;margin:0 0 16px;border-radius:999px;max-width:100%}
+.find:focus-within{outline:3px solid var(--yellow-edge);outline-offset:2px}
+.find svg{flex:0 0 auto;width:22px;height:22px;color:var(--brand-deep)}
+.find input[type=search]{flex:1;min-width:0;width:auto;height:100%;padding:0;border:0;border-radius:0;background:transparent;font-size:18px;outline:0}
+.find .btn{flex:0 0 auto}
+#pub .find{max-width:780px;margin:0 auto 28px}
+.fres{border-radius:20px;margin:-8px 0 16px;padding:6px;max-width:100%;overflow:hidden}
+.fo{display:block;padding:10px 14px;border-radius:14px;cursor:pointer;overflow-wrap:anywhere}
+.fo.on,.fo:hover{background:rgba(49,142,58,.14)}
+.fo b{font-weight:800;font-size:17px}.fo mark{background:none;color:var(--brand-deep)}
+.fo small{display:block;color:#46515b;font-size:13px}
+.fres .none{padding:12px 14px;color:#46515b}
 .strip{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:14px 18px;margin-bottom:16px;font-size:16px}
 .strip .btn{margin-left:auto}
 .chk{display:flex;align-items:center;gap:6px;margin:0;font-weight:600;cursor:pointer;white-space:nowrap}
@@ -214,6 +231,7 @@ input.edit{background:var(--yellow);border:1px solid var(--yellow-edge);padding:
  <div class="glass hero"><div class="plate"><img data-asset="logo.jpg" width="788" height="327" alt="Skill Sewa"></div>
   <h1>Welcome to the Skill Sewa Dashboard</h1><p>Sites, money and people in one place.</p>
   <button class="btn green lg" data-a="loginOpen">Log in</button></div>
+ <div class="glass find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="fqp" type="search" data-in="fq" aria-label="Find a site" placeholder="Find a site — type a client name, e.g. Kali" autocomplete="off"><button type="button" class="btn green" data-a="findGo">Search</button></div>
  <main><div class="tiles" id="pubTiles"></div></main>
 </section>
 
@@ -283,6 +301,8 @@ const fileUrl = id => 'https://docs.google.com/spreadsheets/d/' + encodeURICompo
 let token = store.getItem('pmdToken') || '', me = null, D = null, U = null, pending = '', failed = false;
 let view = 'home', asPm = '', chip = '', q = '', stat = '', sortK = 'data', sortUp = false, pwFor = '', rmFor = '', rmPerson = '', drawerI = -1;
 let dq = '', dpm = '', donly = false;
+let fq = '', fi = 0, fr = []; // find-a-site: typed text, highlighted row, shown results (kept here so draw() can put them back)
+const SEARCH_SVG = document.querySelector('#pub .find svg').outerHTML;
 let eq = '', epm = '', eonly = true;
 const owner = () => me && me.role === 'owner';
 const OWNER_ONLY = ['people'];
@@ -317,7 +337,7 @@ async function call(fn, ...a) {
 
 function resetSession() {
   token = ''; store.removeItem('pmdToken'); store.removeItem('pmdMe'); store.removeItem('pmdData'); me = null; D = null; U = null; failed = false; closeSite();
-  view = 'home'; asPm = ''; chip = ''; q = ''; stat = ''; eq = ''; epm = ''; eonly = true; dq = ''; dpm = ''; donly = false; pwFor = ''; rmFor = ''; rmPerson = '';
+  view = 'home'; asPm = ''; chip = ''; q = ''; stat = ''; fq = ''; fi = 0; eq = ''; epm = ''; eonly = true; dq = ''; dpm = ''; donly = false; pwFor = ''; rmFor = ''; rmPerson = '';
 }
 const showOnly = id => ['pub', 'login', 'app'].forEach(x => $(x).hidden = x !== id);
 const tileHtml = (t, cnt) => `<button class="tile" data-a="tile" data-v="${t.d}"><b>${esc(t.t)}</b><span>${esc(t.s)}</span>${cnt ? `<em>${esc(cnt)}</em>` : ''}</button>`;
@@ -364,8 +384,12 @@ function draw() {
   if (!me) return;
   drawNav();
   if (!D && view !== 'home') { $('main').innerHTML = failed ? '<div class="panel empty">Could not load the sites. <button class="btn small" data-a="reload">Try again</button></div>' : '<div class="panel empty">Loading…</div>'; return; }
+  const had = document.activeElement && document.activeElement.id === 'fq';
   $('main').innerHTML = ({ home: homeView, sites: sitesView, dates: datesView, others: othersView, people: peopleView })[view]();
-  if (view === 'sites') { if (chip !== 'rem') fillRows(); } else if (view === 'others') fillEntry(); else if (view === 'dates') { fillDates(); fillDone(); }
+  if (view === 'home') {
+    fillFind();
+    if (had || (matchMedia('(pointer: fine)').matches && $('drawer').hidden)) { const b = $('fq'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
+  } else if (view === 'sites') { if (chip !== 'rem') fillRows(); } else if (view === 'others') fillEntry(); else if (view === 'dates') { fillDates(); fillDone(); }
 }
 async function go(v) {
   view = v; window.scrollTo(0, 0);
@@ -385,8 +409,42 @@ function homeView() {
     return ({ sites: sh.length + ' running' + (na ? ' · ' + na + ' not allocated' : ''), people: D.pms.length + ' PMs · ' + D.engineers.length + ' engineers',
       dates: sh.filter(x => x.start).length + ' of ' + sh.length + ' have a start date', others: D.problems.length + ' problems' })[d] || '';
   };
-  return `<div class="glass hero sm"><div class="plate"><img src="${ASSET}logo.jpg" width="788" height="327" alt="Skill Sewa"></div><div><h1>Welcome to the Skill Sewa Dashboard</h1><p>Namaste, ${esc(owner() ? 'Owner' : me.pm)}</p></div></div>${strip}<div class="tiles">` +
+  return `<div class="glass find" role="search">${SEARCH_SVG}<input id="fq" type="search" role="combobox" aria-expanded="false" aria-controls="fres" aria-autocomplete="list" data-in="fq" aria-label="Find a site" placeholder="Find a site — type a client name, e.g. Kali" autocomplete="off" value="${esc(fq)}"></div><div id="fres" class="glass fres" role="listbox" aria-label="Matching sites" hidden></div><div class="glass hero sm"><div class="plate"><img src="${ASSET}logo.jpg" width="788" height="327" alt="Skill Sewa"></div><div><h1>Welcome to the Skill Sewa Dashboard</h1><p>Namaste, ${esc(owner() ? 'Owner' : me.pm)}</p></div></div>${strip}<div class="tiles">` +
     TILES.filter(t => allowed(t.d)).map(t => tileHtml(t, cnt(t.d))).join('') + '</div>';
+}
+
+// find a site: rank 0 name starts, 1 a word starts, 2 name contains, 3 PM / engineer / location contains
+function findSites(text) {
+  const k = key(text); if (!k) return [];
+  const rank = s => { const n = key(s.name); return n.startsWith(k) ? 0 : n.split(' ').some(w => w.startsWith(k)) ? 1 : n.includes(k) ? 2 : [s.pm, s.eng, s.loc].some(v => key(v).includes(k)) ? 3 : -1; };
+  return D.sites.filter(s => s.shown || s.done || s.removed).map(s => [rank(s), s]).filter(x => x[0] >= 0).sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name)).slice(0, 8).map(x => x[1]);
+}
+function hilite(name, text) {
+  const n = name.toLowerCase(), k = key(text), j = n.startsWith(k) ? 0 : n.indexOf(' ' + k) >= 0 ? n.indexOf(' ' + k) + 1 : n.indexOf(k);
+  return j < 0 ? esc(name) : esc(name.slice(0, j)) + '<mark>' + esc(name.slice(j, j + k.length)) + '</mark>' + esc(name.slice(j + k.length));
+}
+// fills #fres only; typing never redraws the page
+function fillFind() {
+  const box = $('fres'), inp = $('fq'); if (!box) return;
+  if (!key(fq)) { fr = []; box.hidden = true; box.innerHTML = ''; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); return; }
+  fr = D ? findSites(fq) : []; fi = Math.min(fi, Math.max(fr.length - 1, 0));
+  box.innerHTML = !D ? `<div class="none">${failed ? 'Could not load the sites.' : 'Loading your sites…'}</div>` : !fr.length ? `<div class="none">No site matches '${esc(fq.trim())}'</div>` :
+    fr.map((s, n) => { const tag = s.removed ? 'Removed' : s.done ? 'Completed' : isRun(s) && unalloc(s) ? 'Not allocated' : '';
+      return `<div class="fo ${n === fi ? 'on' : ''}" id="fo${n}" role="option" aria-selected="${n === fi}" data-a="site" data-i="${s.i}"><b>${hilite(s.name, fq)}</b>${tag ? `<span class="etag mv">${tag}</span>` : ''}<small>${esc([s.pm, s.loc, s.phase].filter(Boolean).join(' · '))}</small></div>`; }).join('');
+  box.hidden = false; inp.setAttribute('aria-expanded', 'true');
+  if (fr.length) inp.setAttribute('aria-activedescendant', 'fo' + fi); else inp.removeAttribute('aria-activedescendant');
+}
+function findKey(e) {
+  if (e.key === 'Escape') { fq = ''; fi = 0; e.target.value = ''; fillFind(); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (fr[fi]) openSite(fr[fi].i); }
+  else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && fr.length) {
+    e.preventDefault(); fi = (fi + (e.key === 'ArrowDown' ? 1 : fr.length - 1)) % fr.length; fillFind(); $('fo' + fi).scrollIntoView({ block: 'nearest' });
+  }
+}
+// public page: remember the text, ask for the login, the home then shows the results
+function findGo() {
+  const t = $('fqp').value; if (!key(t)) return $('fqp').focus();
+  swap(() => { showLogin('Log in to find your site.', 'home'); fq = t; });
 }
 
 // ---------- sites ----------
@@ -435,11 +493,16 @@ function opts(names, cur, blank, keep) {
   const hit = names.some(n => key(n) === key(cur));
   return (hit ? '' : keep && cur ? `<option selected>${esc(cur)}</option>` : `<option value="" selected disabled>${esc(blank)}</option>`) + names.map(n => `<option ${key(n) === key(cur) ? 'selected' : ''}>${esc(n)}</option>`).join('');
 }
-const pmOpts = cur => opts(D.pms.map(p => p.name), cur, '— Not allocated —');
+// pm=1: a PM login moving their own site (current PM first, then the others, then Not allocated)
+function pmOpts(cur, pm) {
+  const names = D.pms.map(p => p.name), hit = names.some(n => key(n) === key(cur));
+  const na = `<option value=""${hit && !pm ? '' : pm ? '' : ' selected'}>${pm ? '— Not allocated (not mine) —' : '— Not allocated —'}</option>`;
+  return pm ? `<option selected>${esc(cur)}</option>` + names.filter(n => key(n) !== key(cur)).map(n => `<option>${esc(n)}</option>`).join('') + na
+    : na + names.map(n => `<option ${key(n) === key(cur) ? 'selected' : ''}>${esc(n)}</option>`).join('');
+}
 const engOpts = cur => opts(D.engineers.map(p => p.name), cur, '— None yet —', 1);
 function pick(s, f) {
-  if (!owner() && f === 'pm') return esc(s.pm);
-  return `<select class="edit" data-c="${f}" data-i="${s.i}" aria-label="${f === 'pm' ? 'PM' : 'Engineer'} for ${esc(s.name)}">${f === 'pm' ? pmOpts(s.pm) : engOpts(s.eng)}</select>`;
+  return `<select class="edit" data-c="${f}" data-i="${s.i}" aria-label="${f === 'pm' ? 'PM' : 'Engineer'} for ${esc(s.name)}">${f === 'pm' ? pmOpts(s.pm, !owner()) : engOpts(s.eng)}</select>`;
 }
 // PM only: tag a site that was moved to them (newest "Site moved" row for the site)
 function movedTag(s) {
@@ -447,6 +510,10 @@ function movedTag(s) {
   const r = D.moves.find(x => key(x[2]) === key(s.name) && /^site moved/i.test(x[1]));
   return r && key(r[4]).startsWith(key(me.pm)) && !key(r[3]).startsWith(key(me.pm)) ? `<span class="etag mv">moved to you ${esc(dmy(String(r[0]).split(' ')[0]))}</span>` : '';
 }
+// Sites list: Remove (bin) beside Open, two clicks; rmRow = index of the row waiting for the second click
+let rmRow = -1, rmT = 0;
+const rmReset = () => { clearTimeout(rmT); if (rmRow >= 0) { rmRow = -1; if (view === 'sites' && chip !== 'rem') fillRows(); } };
+const rmBtn = r => `<button class="rmb ${rmRow === r.i ? 'on' : ''}" data-a="rmRow" data-i="${r.i}" aria-label="Remove ${esc(r.name)}">${rmRow === r.i ? 'Sure?' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="t">Remove</span>'}</button>`;
 const openBtn = r => `<button class="open" data-a="site" data-i="${r.i}">Open</button>`;
 function fillRows() {
   const s = q.toLowerCase();
@@ -454,7 +521,7 @@ function fillRows() {
     .sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * (sortUp ? 1 : -1); });
   const n = x => `<td class="num ${x < 0 ? 'neg' : ''}">${rs(x)}</td>`, bad = errSites();
   $('rows').innerHTML = rows.map(r => `<tr><td class="site" data-a="site" data-i="${r.i}">${esc(r.name)}${bad.has(key(r.name)) ? '<span class="etag">money error</span>' : ''}${movedTag(r)}</td>
-   <td>${openBtn(r)}</td>
+   <td class="st">${openBtn(r)}${rmBtn(r)}</td>
    <td>${pick(r, 'pm')}</td><td>${pick(r, 'eng')}</td><td class="st">${esc(r.phase || '')}</td><td class="st">${esc(dmy(r.start))}</td>${n(r.contract)}<td class="num">${rs(r.received)}<span class="mini"><i style="width:${r.contract ? Math.max(0, Math.min(100, r.received / r.contract * 100)) : 0}%"></i></span></td>${n(r.toReceive)}${n(r.cost)}${n(r.cash)}${n(r.vendorDue)}${n(r.profit)}<td class="num">${r.delay ? r.delay + ' d' : ''}</td><td class="num">${r.data}%</td><td class="st">${esc(r.status)}</td></tr>`).join('')
     || `<tr><td colspan="16" class="empty">${q || stat ? 'No site matches. Clear the search to see all sites.' : 'No sites yet.'}</td></tr>`;
 }
@@ -542,7 +609,8 @@ function panelBtns(s, mode) {
     if (s.removed) return b('bring', 'Bring back', 'green');
     return b('sEdit', 'Edit this site') + b('sAlloc', 'Allocate to…') + (mode === 'del' ? b('sDelYes', 'Yes, remove ' + esc(s.name), 'red') + b('sCancel', 'Cancel') : b('sDel', 'Remove site'));
   }
-  return key(s.pm) === key(me.pm) ? b('sEng', 'Change engineer') : '';
+  if (s.removed || key(s.pm) !== key(me.pm)) return '';
+  return b('sEng', 'Move to…') + (mode === 'del' ? b('sDelYes', 'Yes, remove ' + esc(s.name), 'red') + b('sCancel', 'Cancel') : b('sDel', 'Remove site'));
 }
 const sub = (i, body, save) => `<div class="subform">${body}<div class="btnrow"><button class="btn small green" data-a="${save}" data-i="${i}">Save</button><button class="btn small ghost" data-a="sCancel" data-i="${i}">Cancel</button></div></div>`;
 // the site panel's top block: what still has to be entered (left) and the way into the site file (right)
@@ -616,12 +684,14 @@ function usersView() {
 }
 
 // ---------- actions (one delegated listener per event type; no names inside onclick strings) ----------
+const moveAsk = (s, v) => 'Move ' + s.name + ' to ' + (v ? 'PM ' + v : 'Not allocated') + '? It will leave your list.';
 const val = id => $(id).value.trim();
 async function done(r, then) { if (r && r.ok) { toast(r.message); await then(); return true; } return false; }
 
 async function act(a, el) {
   const d = el.dataset, s = d.i !== undefined && D ? D.sites[Number(d.i)] : null;
   switch (a) {
+    case 'findGo': return findGo();
     case 'go': return go(d.v);
     case 'tile': if (!me) return swap(() => showLogin('', d.v)); return go(resolve(d.v));
     case 'loginOpen': return swap(() => showLogin('', ''));
@@ -665,13 +735,17 @@ async function act(a, el) {
       if (!msgs.length) $('sform').innerHTML = ''; return;
     }
     case 'sAlloc': $('sform').innerHTML = sub(s.i, `<label for="al-pm">PM</label><select id="al-pm">${pmOpts(s.pm)}</select><label for="al-eng">Engineer</label><select id="al-eng">${engOpts(s.eng)}</select>`, 'sAllocSave'); return;
-    case 'sEng': $('sform').innerHTML = sub(s.i, `<label for="al-eng">Engineer</label><select id="al-eng">${engOpts(s.eng)}</select>`, 'sAllocSave'); return;
+    case 'sEng': $('sform').innerHTML = sub(s.i, `<label for="al-pm">PM</label><select id="al-pm">${pmOpts(s.pm, 1)}</select><label for="al-eng">Engineer</label><select id="al-eng">${engOpts(s.eng)}</select>`, 'sAllocSave'); return;
+    case 'rmRow':
+      if (rmRow !== s.i) { rmReset(); rmRow = s.i; rmT = setTimeout(rmReset, 4000); return fillRows(); }
+      clearTimeout(rmT); rmRow = -1; return done(await call('removeSite', s.row, s.name, true), loadData);
     case 'sAllocSave': {
       const msgs = [];
       try {
-        for (const [f, id] of [['pm', 'al-pm'], ['eng', 'al-eng']]) {
-          const el2 = $(id), v = el2 ? el2.value : '';
-          if (v && key(v) !== key(s[f])) { const r = await call('assign', s.row, s.name, f, v); if (!r || !r.ok) return; msgs.push(r.message); }
+        for (const [f, id] of [['eng', 'al-eng'], ['pm', 'al-pm']]) { // engineer first: a PM moving the site away loses it afterwards
+          const el2 = $(id), v = el2 ? el2.value : '', cur = f === 'pm' && !D.pms.some(p => key(p.name) === key(s.pm)) ? '' : s[f];
+          if ((v || f === 'pm') && key(v) !== key(cur)) {
+            if (f === 'pm' && !owner() && !confirm(moveAsk(s, v))) { if (el2) el2.value = s.pm; continue; } const r = await call('assign', s.row, s.name, f, v); if (!r || !r.ok) return; msgs.push(r.message); }
         }
       } finally { if (msgs.length) { toast(msgs.join(' ')); await reopen(s.row); } }
       if (!msgs.length) $('sform').innerHTML = ''; return;
@@ -679,7 +753,9 @@ async function act(a, el) {
   }
 }
 document.addEventListener('click', async e => {
-  const el = e.target.closest('[data-a]'); if (!el) return;
+  const el = e.target.closest('[data-a]');
+  if (!el || el.dataset.a !== 'rmRow') rmReset();
+  if (!el) return;
   el.disabled = true; // buttons wait for their call; draw() makes fresh ones afterwards
   try { await act(el.dataset.a, el); } finally { el.disabled = false; }
 });
@@ -706,8 +782,10 @@ document.addEventListener('change', async e => {
     await loadData(); window.scrollTo(0, y);
   }
   else if (c === 'role') $('npmu').hidden = el.value !== 'pm';
-  else if ((c === 'pm' || c === 'eng') && el.value) { // pm / eng select on a site row
-    const s = D.sites[el.dataset.i]; el.disabled = true;
+  else if (c === 'pm' || (c === 'eng' && el.value)) { // pm / eng select on a site row; pm '' = Not allocated
+    const s = D.sites[el.dataset.i];
+    if (c === 'pm' && !owner() && !confirm(moveAsk(s, el.value))) { el.value = s.pm; return; } // cancelled: put the select back
+    el.disabled = true;
     const r = await call('assign', s.row, s.name, c, el.value);
     if (r && r.ok) toast(r.message);
     await loadData(); // also puts the old value back if the server said no
@@ -716,9 +794,14 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('input', e => {
   const k = e.target.dataset.in; if (!k) return;
-  if (k === 'q') { q = e.target.value; fillRows(); } else if (k === 'eq') { eq = e.target.value; fillEntry(); } else if (k === 'dq') { dq = e.target.value; fillDates(); }
+  if (k === 'fq') { if (e.target.id === 'fq') { fq = e.target.value; fi = 0; fillFind(); } }
+  else if (k === 'q') { q = e.target.value; fillRows(); } else if (k === 'eq') { eq = e.target.value; fillEntry(); } else if (k === 'dq') { dq = e.target.value; fillDates(); }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSite(); });
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'fq') return findKey(e);
+  if (e.target.id === 'fqp' && e.key === 'Enter') return findGo();
+  if (e.key === 'Escape') closeSite();
+});
 
 // ---------- start ----------
 (async () => {
