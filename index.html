@@ -67,6 +67,7 @@ input[type=text],input[type=password],input[type=search],select{width:100%;paddi
 /* app */
 header{display:flex;align-items:center;gap:12px;padding:8px 14px;margin:12px 12px 0;border-radius:20px;view-transition-name:hdr}
 .brand{display:flex;align-items:center;gap:10px}
+.brand[data-a],.loginbox .plate[data-a]{cursor:pointer}
 .mk{background:#fff;border-radius:10px;width:42px;height:42px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(20,30,35,.12)}
 .mk img{width:34px;height:34px;display:block}
 .word{font-stretch:75%;font-weight:800;font-size:26px;letter-spacing:.3px;line-height:1}
@@ -155,6 +156,11 @@ a.btn.big{display:block;text-align:center;text-decoration:none;width:100%;paddin
 .tabs .note{grid-column:1/-1;padding:4px 0}
 td .btn.small{margin-right:4px}
 .pwrow{display:inline-flex;gap:6px;align-items:center}.pwrow input{width:140px;padding:5px 8px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.subform{background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:12px;padding:4px 14px 14px;margin:0 0 14px}
+.subform .btnrow{margin:14px 0 0}
+.btn.red{background:var(--red)}.btn.red:hover{background:#8f241b}
+.etag.mv{background:var(--brand)}
 /* tiles */
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .tile{display:flex;flex-direction:column;gap:4px;text-align:left;border-radius:16px;padding:18px 16px;cursor:pointer;min-height:118px;transition:transform .2s,box-shadow .2s}
@@ -205,7 +211,7 @@ input.edit{background:var(--yellow);border:1px solid var(--yellow-edge);padding:
 
 <section id="login" class="layer" hidden>
  <form class="loginbox glass" id="loginForm">
-  <div class="plate"><img data-asset="logo.jpg" width="788" height="327" alt="Skill Sewa"></div>
+  <div class="plate" role="button" tabindex="0" aria-label="Skill Sewa home" data-a="home0"><img data-asset="logo.jpg" width="788" height="327" alt="Skill Sewa"></div>
   <h1>Log in to continue</h1>
   <label for="u">Username</label><input id="u" type="text" autocomplete="username" required>
   <label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required>
@@ -217,7 +223,7 @@ input.edit{background:var(--yellow);border:1px solid var(--yellow-edge);padding:
 </section>
 
 <section id="app" class="layer" hidden>
- <header class="glass"><span class="brand"><span class="mk"><img data-asset="mark.png" width="34" height="34" alt=""></span><span class="word">Skill <b>SEWA</b></span></span><div class="me"><button class="btn small" data-a="go" data-v="home">Home</button><span id="who"></span><button class="btn small" data-a="logout">Log out</button></div></header>
+ <header class="glass"><span class="brand" role="button" tabindex="0" aria-label="Skill Sewa home" data-a="go" data-v="home"><span class="mk"><img data-asset="mark.png" width="34" height="34" alt=""></span><span class="word">Skill <b>SEWA</b></span></span><div class="me"><button class="btn small" data-a="go" data-v="home">Home</button><span id="who"></span><button class="btn small" data-a="logout">Log out</button></div></header>
  <nav id="nav" class="glass"></nav>
  <main id="main"></main>
 </section>
@@ -267,25 +273,24 @@ const fileUrl = id => 'https://docs.google.com/spreadsheets/d/' + encodeURICompo
 
 
 let token = store.getItem('pmdToken') || '', me = null, D = null, U = null, pending = '', failed = false;
-let view = 'home', asPm = '', q = '', stat = '', sortK = 'name', sortUp = true, pwFor = '', rmFor = '', drawerI = -1;
-let dq = '', dpm = '', donly = false, cq = '';
-let mq = '', mpm = '', mshow = 'shown', eq = '', epm = '', eonly = true;
+let view = 'home', asPm = '', chip = '', q = '', stat = '', sortK = 'name', sortUp = true, pwFor = '', rmFor = '', drawerI = -1;
+let dq = '', dpm = '', donly = false;
+let eq = '', epm = '', eonly = true;
 const owner = () => me && me.role === 'owner';
-const OWNER_ONLY = ['all', 'manage', 'add', 'people', 'users'];
+const OWNER_ONLY = ['people'];
+const VIEWS = ['home', 'sites', 'people', 'dates', 'others'];
 const TILES = [
-  { d: 'sites', t: 'My sites', s: 'PM dashboard', pub: 1 },
-  { d: 'all', t: 'All sites dashboard', s: 'Every site, money and status', pub: 1 },
-  { d: 'manage', t: 'Manage sites', s: 'Assign PM / engineer, show or hide sites', pub: 1 },
-  { d: 'add', t: 'Add a new site', s: 'Name, PM and engineer', pub: 1 },
-  { d: 'entry', t: 'Data entry check', s: 'What is filled and what is missing', pub: 1 },
-  { d: 'dates', t: 'Start dates', s: 'When each site started and must finish', pub: 1 },
-  { d: 'done', t: 'Completed sites', s: 'Finished sites, out of the running lists', pub: 1 },
-  { d: 'problems', t: 'Problems', s: 'Things to fix', pub: 1 },
-  { d: 'people', t: 'Logins and people', s: 'PMs, engineers and passwords', pub: 1 }
+  { d: 'sites', t: 'Sites', s: 'Every site and its money; add, edit, allocate', pub: 1 },
+  { d: 'people', t: 'PMs', s: 'PMs, engineers and logins', pub: 1 },
+  { d: 'dates', t: 'Dates', s: 'Start, finish by and completed', pub: 1 },
+  { d: 'others', t: 'Others', s: 'Problems and data entry check', pub: 1 }
 ];
 const allowed = d => d === 'home' || !OWNER_ONLY.includes(d) || owner();
-const resolve = d => !d ? 'home' : allowed(d) ? (d === 'all' ? 'sites' : d) : 'home';
-const shownSites = () => D.sites.filter(s => s.shown && !s.done); // completed sites leave every running list
+const resolve = d => VIEWS.includes(d) && allowed(d) ? d : 'home';
+// "running" = not completed, not removed, not hidden; every list, count and form works on running sites only
+const isRun = s => !s.done && !s.removed && s.shown;
+const shownSites = () => D.sites.filter(isRun);
+const notAlloc = () => shownSites().filter(s => !D.pms.some(p => key(p.name) === key(s.pm)));
 const counts = l => ({ full: l.filter(s => s.data === 100).length, none: l.filter(s => s.data === 0).length, part: l.filter(s => s.data > 0 && s.data < 100).length });
 const sumText = c => `<b>${c.full}</b> complete (100%) · <b>${c.part}</b> partly filled · <b>${c.none}</b> not started (0%)`;
 
@@ -301,8 +306,8 @@ async function call(fn, ...a) {
 }
 
 function resetSession() {
-  token = ''; store.removeItem('pmdToken'); me = null; D = null; U = null; failed = false; closeSite();
-  view = 'home'; asPm = ''; q = ''; stat = ''; mq = ''; mpm = ''; mshow = 'shown'; eq = ''; epm = ''; eonly = true; dq = ''; dpm = ''; donly = false; pwFor = ''; rmFor = '';
+  token = ''; store.removeItem('pmdToken'); store.removeItem('pmdMe'); store.removeItem('pmdData'); me = null; D = null; U = null; failed = false; closeSite();
+  view = 'home'; asPm = ''; chip = ''; q = ''; stat = ''; eq = ''; epm = ''; eonly = true; dq = ''; dpm = ''; donly = false; pwFor = ''; rmFor = '';
 }
 const showOnly = id => ['pub', 'login', 'app'].forEach(x => $(x).hidden = x !== id);
 const tileHtml = (t, cnt) => `<button class="tile" data-a="tile" data-v="${t.d}"><b>${esc(t.t)}</b><span>${esc(t.s)}</span>${cnt ? `<em>${esc(cnt)}</em>` : ''}</button>`;
@@ -313,11 +318,15 @@ function showLogin(msg, dest) {
 function toApp(v) {
   showOnly('app'); view = v || 'home'; failed = false; drawNav(); draw(); loadData();
 }
+function useData(r) { D = r; me = r.me; D.moves = D.moves || []; D.engineers = D.engineers || []; D.pms = D.pms || []; failed = false; D.sites.forEach((s, i) => s.i = i); }
 async function loadData() {
   if (!token) return;
   const r = await call('getData');
   if (!token) return;
-  if (r && r.ok) { D = r; me = r.me; failed = false; D.sites.forEach((s, i) => s.i = i); draw(); }
+  if (r && r.ok) {
+    try { store.setItem('pmdData', JSON.stringify({ t: token, D: r })); } catch (e) { store.removeItem('pmdData'); } // too big for this browser: just skip the quick start
+    useData(r); draw();
+  }
   else if (!D) { failed = true; draw(); }
 }
 
@@ -329,7 +338,7 @@ $('loginForm').addEventListener('submit', async e => {
   try { r = await run('login', u, p); } catch (er) { r = { ok: false, message: 'Could not reach the server. Check the internet and try again.' }; }
   $('lbtn').disabled = false;
   if (!r.ok) { $('lerr').textContent = r.message; return; }
-  token = r.token; store.setItem('pmdToken', token); me = r.me;
+  token = r.token; store.setItem('pmdToken', token); store.setItem('pmdMe', JSON.stringify(r.me)); me = r.me;
   const dest = pending; pending = ''; $('u').value = '';
   swap(() => toApp(resolve(dest)));
 });
@@ -337,41 +346,40 @@ $('loginForm').addEventListener('submit', async e => {
 function drawNav() {
   if (!me) return;
   $('who').innerHTML = owner() ? '<b>Owner</b> (' + esc(me.u) + ')' : '<b>' + esc(me.pm) + '</b> · PM';
-  const tabs = [['home', 'Home'], ['sites', 'Sites'], ['entry', 'Data entry'], ['dates', 'Start dates'], ['done', 'Completed sites'], ['problems', 'Problems']]
-    .concat(owner() ? [['manage', 'Manage sites'], ['add', 'Add site'], ['people', 'PMs and engineers'], ['users', 'Logins']] : []);
+  const tabs = [['home', 'Home'], ['sites', 'Sites']].concat(owner() ? [['people', 'PMs']] : []).concat([['dates', 'Dates'], ['others', 'Others']]);
   $('nav').innerHTML = tabs.map(t => `<button class="${view === t[0] ? 'on' : ''}" data-a="go" data-v="${t[0]}">${t[1]}</button>`).join('');
 }
 function draw() {
   if (!me) return;
   drawNav();
   if (!D && view !== 'home') { $('main').innerHTML = failed ? '<div class="panel empty">Could not load the sites. <button class="btn small" data-a="reload">Try again</button></div>' : '<div class="panel empty">Loading…</div>'; return; }
-  $('main').innerHTML = ({ home: homeView, sites: sitesView, manage: manageView, add: addView, entry: entryView, dates: datesView, problems: problemsView, done: doneView, people: peopleView, users: usersView })[view]();
-  if (view === 'sites') fillRows(); else if (view === 'manage') fillManage(); else if (view === 'entry') fillEntry(); else if (view === 'dates') fillDates(); else if (view === 'done') fillDone();
+  $('main').innerHTML = ({ home: homeView, sites: sitesView, dates: datesView, others: othersView, people: peopleView })[view]();
+  if (view === 'sites') { if (chip !== 'rem') fillRows(); } else if (view === 'others') fillEntry(); else if (view === 'dates') { fillDates(); fillDone(); }
 }
 async function go(v) {
   view = v; window.scrollTo(0, 0);
-  await swap(() => { if (v === 'users') U = null; draw(); });
-  if (v === 'users') await loadUsers();
+  await swap(() => { if (v === 'people') U = null; draw(); });
+  if (v === 'people') await loadUsers();
 }
-async function loadUsers() { const r = await call('listUsers'); if (r && r.ok) U = r.users; if (view === 'users') draw(); }
+async function loadUsers() { const r = await call('listUsers'); if (r && r.ok) U = r.users; if (view === 'people') draw(); }
 
 // ---------- home ----------
 function homeView() {
   let strip;
-  if (D) strip = `<div class="panel strip"><div>${sumText(counts(shownSites()))}</div><button class="btn small" data-a="go" data-v="entry">Data entry check</button></div>`;
+  if (D) strip = `<div class="panel strip"><div>${sumText(counts(shownSites()))}</div><button class="btn small" data-a="go" data-v="others">Data entry check</button></div>`;
   else strip = `<div class="panel strip">${failed ? 'Could not load the sites. <button class="btn small" data-a="reload">Try again</button>' : 'Loading your sites…'}</div>`;
   const cnt = d => {
     if (!D) return failed ? '' : 'Loading…';
-    const sh = shownSites(), e = counts(sh);
-    return ({ sites: sh.length + ' sites', all: sh.length + ' sites', manage: sh.length + ' shown · ' + (D.sites.length - sh.length) + ' hidden', entry: (sh.length - e.full) + ' to complete', dates: sh.filter(x => x.start).length + ' of ' + sh.length + ' have a start date',
-      problems: D.problems.length + ' to fix', done: D.sites.filter(x => x.done).length + ' completed', people: D.pms.length + ' PMs · ' + D.engineers.length + ' engineers' })[d] || '';
+    const sh = shownSites(), na = owner() ? notAlloc().length : 0;
+    return ({ sites: sh.length + ' running' + (na ? ' · ' + na + ' not allocated' : ''), people: D.pms.length + ' PMs · ' + D.engineers.length + ' engineers',
+      dates: sh.filter(x => x.start).length + ' of ' + sh.length + ' have a start date', others: D.problems.length + ' problems' })[d] || '';
   };
   return `<div class="glass hero sm"><div class="plate"><img src="${ASSET}logo.jpg" width="788" height="327" alt="Skill Sewa"></div><div><h1>Welcome to the Skill Sewa Dashboard</h1><p>Namaste, ${esc(owner() ? 'Owner' : me.pm)}</p></div></div>${strip}<div class="tiles">` +
-    TILES.filter(t => allowed(t.d) && !(owner() && t.d === 'sites')).map(t => tileHtml(t, cnt(t.d))).join('') + '</div>';
+    TILES.filter(t => allowed(t.d)).map(t => tileHtml(t, cnt(t.d))).join('') + '</div>';
 }
 
 // ---------- sites ----------
-const vis = () => D.sites.filter(s => s.shown && !s.done && (!asPm || key(s.pm) === key(asPm)));
+const vis = () => { const l = shownSites(); return asPm ? l.filter(s => key(s.pm) === key(asPm)) : chip === 'na' && owner() ? notAlloc() : l; };
 // the owner "looking at a PM": keep rows that name the PM or one of their sites
 function rowsOf(rows) {
   if (!asPm) return rows;
@@ -381,14 +389,21 @@ function rowsOf(rows) {
 const errSites = () => new Set(D.moneyTrack.sections.filter(s => /error/i.test(s.title)).flatMap(s => s.rows.map(r => key(r[0]))));
 const errCount = () => D.moneyTrack.sections.filter(s => /error/i.test(s.title)).reduce((n, s) => n + rowsOf(s.rows).length, 0);
 
+function removedPanel() {
+  const l = D.sites.filter(s => s.removed).sort((a, b) => b.removed.localeCompare(a.removed) || a.name.localeCompare(b.name));
+  return `<div class="panel"><h3>Removed sites (${l.length})</h3><p class="note">Nothing is deleted. Bring a site back and it returns to the site list.</p><div class="wrap"><table><thead><tr><th>Site</th><th>PM</th><th>Engineer</th><th>Removed on</th><th></th></tr></thead><tbody>` +
+    (l.map(s => `<tr><td class="site" data-a="site" data-i="${s.i}">${esc(s.name)}</td><td>${esc(s.pm)}</td><td>${esc(s.eng)}</td><td>${esc(dmy(s.removed))}</td><td><button class="btn small green" data-a="bring" data-i="${s.i}">Bring back</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">No removed sites.</td></tr>') + '</tbody></table></div></div>';
+}
 function sitesView() {
   const all = vis(), c = all.reduce((n, s) => n + s.contract, 0), rcv = all.reduce((n, s) => n + s.received, 0), left = all.reduce((n, s) => n + s.toReceive, 0);
   const pct = c ? Math.max(0, Math.min(100, Math.round(rcv / c * 100))) : 0, sh = shownSites();
   let h = '';
   if (owner()) {
-    h += `<div class="pms"><button class="pm ${asPm ? '' : 'on'}" data-a="pm" data-v="">All PMs <span>${sh.length}</span></button>` +
-      D.pms.map(p => `<button class="pm ${key(asPm) === key(p.name) ? 'on' : ''}" data-a="pm" data-v="${esc(p.name)}">${esc(p.name)} <span>${sh.filter(s => key(s.pm) === key(p.name)).length}</span></button>`).join('') + '</div>';
+    h += `<div class="pms"><button class="pm ${asPm || chip ? '' : 'on'}" data-a="pm" data-v="">All PMs <span>${sh.length}</span></button>` +
+      D.pms.map(p => `<button class="pm ${key(asPm) === key(p.name) ? 'on' : ''}" data-a="pm" data-v="${esc(p.name)}">${esc(p.name)} <span>${sh.filter(s => key(s.pm) === key(p.name)).length}</span></button>`).join('') +
+      `<button class="pm ${chip === 'na' ? 'on' : ''}" data-a="chip" data-v="na">Not allocated <span>${notAlloc().length}</span></button><button class="pm ${chip === 'rem' ? 'on' : ''}" data-a="chip" data-v="rem">Removed <span>${D.sites.filter(s => s.removed).length}</span></button></div>`;
     if (asPm) h += `<div class="asbanner"><span>You are looking at</span><b>${esc(asPm)}'s dashboard</b><span>(what ${esc(asPm)} sees after logging in)</span><button class="btn small ghost" style="color:#fff;margin-left:auto" data-a="pm" data-v="">Back to all sites</button></div>`;
+    if (chip === 'rem') return h + removedPanel();
   }
   h += `<div class="panel money"><div class="line">
    <div><div class="big">${all.length}</div><div class="lbl">sites</div></div>
@@ -396,19 +411,30 @@ function sitesView() {
    <div><div class="big">${rs(rcv)}</div><div class="lbl">received (Rs)</div></div>
    <div><div class="big">${rs(left)}</div><div class="lbl">still to receive (Rs)</div></div></div>
    <div class="bar" title="${pct}% of contract received"><i style="width:${pct}%"></i></div><div class="lbl">${pct}% of the contract amount is received</div>
-   <div class="flags"><a data-a="go" data-v="problems">${rowsOf(D.problems).length} problems to fix</a><span>${errCount()} money errors (marked in the list; open the site to see them)</span></div></div>`;
+   <div class="flags"><a data-a="go" data-v="others">${rowsOf(D.problems).length} problems to fix</a><span>${errCount()} money errors (marked in the list; open the site to see them)</span></div></div>`;
   const statuses = [...new Set(all.map(s => s.status).filter(Boolean))];
   h += `<div class="panel"><div class="tools"><input type="search" placeholder="Search site, PM or engineer" value="${esc(q)}" data-in="q" aria-label="Search sites">
    <select data-c="stat" aria-label="Status"><option value="">All statuses</option>${statuses.map(s => `<option ${s === stat ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="sp"></span>
-   ${owner() ? '<button class="btn" data-a="go" data-v="add">Add a new site</button>' : ''}</div>`;
+   ${owner() ? '<button class="btn" data-a="addOpen">Add a new site</button>' : ''}</div>`;
   h += `<div class="wrap"><table><thead><tr>${COLS.map(([t, k], i) => (i === 1 ? '<th></th>' : '') + `<th data-a="sort" data-k="${k}" class="${NUMK.includes(k) ? 'num' : ''}">${t}${sortK === k ? (sortUp ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div></div>`;
   return h;
 }
+// <option> list; an empty or unknown name gets a disabled "none yet" first option (unknown engineer names are kept)
+function opts(names, cur, blank, keep) {
+  const hit = names.some(n => key(n) === key(cur));
+  return (hit ? '' : keep && cur ? `<option selected>${esc(cur)}</option>` : `<option value="" selected disabled>${esc(blank)}</option>`) + names.map(n => `<option ${key(n) === key(cur) ? 'selected' : ''}>${esc(n)}</option>`).join('');
+}
+const pmOpts = cur => opts(D.pms.map(p => p.name), cur, '— Not allocated —');
+const engOpts = cur => opts(D.engineers.map(p => p.name), cur, '— None yet —', 1);
 function pick(s, f) {
-  if (!owner()) return esc(s[f]);
-  const names = (f === 'pm' ? D.pms : D.engineers).map(p => p.name);
-  if (!names.some(n => key(n) === key(s[f]))) names.unshift(s[f]);
-  return `<select class="edit" data-c="${f}" data-i="${s.i}" aria-label="${f === 'pm' ? 'PM' : 'Engineer'} for ${esc(s.name)}">${names.map(n => `<option ${key(n) === key(s[f]) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+  if (!owner() && f === 'pm') return esc(s.pm);
+  return `<select class="edit" data-c="${f}" data-i="${s.i}" aria-label="${f === 'pm' ? 'PM' : 'Engineer'} for ${esc(s.name)}">${f === 'pm' ? pmOpts(s.pm) : engOpts(s.eng)}</select>`;
+}
+// PM only: tag a site that was moved to them (newest "Site moved" row for the site)
+function movedTag(s) {
+  if (owner() || !me.pm) return '';
+  const r = D.moves.find(x => key(x[2]) === key(s.name) && /^site moved/i.test(x[1]));
+  return r && key(r[4]).startsWith(key(me.pm)) && !key(r[3]).startsWith(key(me.pm)) ? `<span class="etag mv">moved to you ${esc(dmy(String(r[0]).split(' ')[0]))}</span>` : '';
 }
 const openBtn = r => r.fileId ? `<a class="open" target="_blank" rel="noopener" href="${fileUrl(r.fileId)}">Open</a>` : '<span class="open none">No file</span>';
 function fillRows() {
@@ -416,13 +442,13 @@ function fillRows() {
   const rows = vis().filter(r => (!stat || r.status === stat) && (!s || (r.name + ' ' + r.pm + ' ' + r.eng + ' ' + r.loc).toLowerCase().includes(s)))
     .sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * (sortUp ? 1 : -1); });
   const n = x => `<td class="num ${x < 0 ? 'neg' : ''}">${rs(x)}</td>`, bad = errSites();
-  $('rows').innerHTML = rows.map(r => `<tr><td class="site" data-a="site" data-i="${r.i}">${esc(r.name)}${bad.has(key(r.name)) ? '<span class="etag">money error</span>' : ''}</td>
+  $('rows').innerHTML = rows.map(r => `<tr><td class="site" data-a="site" data-i="${r.i}">${esc(r.name)}${bad.has(key(r.name)) ? '<span class="etag">money error</span>' : ''}${movedTag(r)}</td>
    <td>${openBtn(r)}</td>
    <td>${pick(r, 'pm')}</td><td>${pick(r, 'eng')}</td><td class="st">${esc(dmy(r.start))}</td>${n(r.contract)}<td class="num">${rs(r.received)}<span class="mini"><i style="width:${r.contract ? Math.max(0, Math.min(100, r.received / r.contract * 100)) : 0}%"></i></span></td>${n(r.toReceive)}${n(r.cost)}${n(r.cash)}${n(r.vendorDue)}${n(r.profit)}<td class="num">${r.delay ? r.delay + ' d' : ''}</td><td class="num">${r.data}%</td><td class="st">${esc(r.status)}</td></tr>`).join('')
     || `<tr><td colspan="15" class="empty">${q || stat ? 'No site matches. Clear the search to see all sites.' : 'No sites yet.'}</td></tr>`;
 }
 
-// ---------- start dates ----------
+// ---------- dates ----------
 const dmy = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : iso || ''; };
 const isoDate = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
 // earliest date in the Money flow rows (dd/mm/yyyy text) per site; unparseable dates are ignored
@@ -436,66 +462,45 @@ function firstMoney() {
   return out;
 }
 const dmyDate = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
-function running(iso) {
+function runFor(iso) {
   const d = isoDate(iso); if (!d) return '';
   const t = new Date(), n = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - d) / 864e5);
   const u = x => x + (x === 1 ? ' day' : ' days');
   return n >= 0 ? u(n) : 'starts in ' + u(-n);
 }
+const dateInp = (r, c, v, l) => `<input type="date" class="edit" data-c="${c}" data-i="${r.i}" value="${esc(v)}" min="2000-01-01" max="2100-12-31" aria-label="${l} for ${esc(r.name)}" title="${esc(dmy(v))}">`;
+const finished = () => D.sites.filter(s => s.done && !s.removed).sort((a, b) => b.done.localeCompare(a.done) || a.name.localeCompare(b.name));
 function datesView() {
-  const sh = shownSites(), n = sh.filter(s => s.start).length, m = sh.filter(s => s.end).length;
-  return `<div class="panel strip"><div><b>${n}</b> of <b>${sh.length}</b> sites have a start date · <b>${m}</b> have an end date</div></div>
-   <div class="panel"><div class="tools"><input type="search" placeholder="Search site, PM or engineer" value="${esc(dq)}" data-in="dq" aria-label="Search sites">` +
+  const sh = shownSites(), n = sh.filter(s => s.start).length, m = sh.filter(s => s.end).length, fin = finished();
+  return `<div class="panel strip"><div>Every PM enters their own sites' dates here. Pick a <b>Completed on</b> date when the work is finished; the site then leaves the running lists. Nothing is deleted.</div></div>
+   <div class="panel"><h3>Running sites (${sh.length})</h3><div class="note"><b>${n}</b> of <b>${sh.length}</b> sites have a start date · <b>${m}</b> have a finish-by date</div>
+   <div class="tools"><input type="search" placeholder="Search site, PM or engineer" value="${esc(dq)}" data-in="dq" aria-label="Search sites">` +
     (owner() ? `<select data-c="dpm" aria-label="PM"><option value="">All PMs</option>${D.pms.map(p => `<option ${key(p.name) === key(dpm) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : '') +
     `<label class="chk"><input type="checkbox" data-c="donly" ${donly ? 'checked' : ''}>Only sites with no start date</label></div>
-    <div class="wrap"><table><thead><tr><th>Site</th><th>PM</th><th>Engineer</th><th>Start date</th><th>End date (finish by)</th><th>Running</th><th>First money date</th><th></th></tr></thead><tbody id="drows"></tbody></table></div>
-    <p class="note">First money date is the earliest date in Money flow for the site: a hint for when work really started. Dates show as dd/mm/yyyy; the pickers follow your browser.</p></div>`;
+    <div class="wrap"><table><thead><tr><th>Site</th><th>PM</th><th>Engineer</th><th>Start date</th><th>Finish by</th><th>Running</th><th>First money date</th><th>Completed on</th><th></th></tr></thead><tbody id="drows"></tbody></table></div>
+    <p class="note">First money date is the earliest date in Money flow for the site: a hint for when work really started. Dates show as dd/mm/yyyy; the pickers follow your browser.</p></div>
+   <div class="panel" style="margin-top:16px"><h3>Completed sites (${fin.length})</h3><p class="note">Clear the Completed on date to put a site back with the running sites.</p>
+    <div class="wrap"><table><thead><tr><th>Site</th><th>PM</th><th>Engineer</th><th>Start</th><th>Finish by</th><th>Completed on</th></tr></thead><tbody id="crows"></tbody></table></div></div>`;
 }
 function fillDates() {
   const s = dq.toLowerCase(), fm = firstMoney();
   const rows = shownSites().filter(r => (!donly || !r.start) && (!dpm || key(r.pm) === key(dpm)) && (!s || (r.name + ' ' + r.pm + ' ' + r.eng).toLowerCase().includes(s)))
     .sort((a, b) => (!a.start - !b.start) || a.start.localeCompare(b.start) || a.name.localeCompare(b.name));
-  const inp = (r, c, v, l) => `<input type="date" class="edit" data-c="${c}" data-i="${r.i}" value="${esc(v)}" min="2000-01-01" max="2100-12-31" aria-label="${l} for ${esc(r.name)}" title="${esc(dmy(v))}">`;
   $('drows').innerHTML = rows.map(r => `<tr><td class="site" data-a="site" data-i="${r.i}">${esc(r.name)}</td><td>${esc(r.pm)}</td><td>${esc(r.eng)}</td>
-   <td>${inp(r, 'sd', r.start, 'Start date')}</td><td>${inp(r, 'ed', r.end, 'End date')}</td><td class="st">${esc(running(r.start))}</td>
-   <td class="st">${fm[key(r.name)] ? dmyDate(fm[key(r.name)]) : '–'}</td><td>${openBtn(r)}</td></tr>`).join('')
-    || `<tr><td colspan="8" class="empty">${donly ? 'Every site here has a start date.' : 'No site matches.'}</td></tr>`;
+   <td>${dateInp(r, 'sd', r.start, 'Start date')}</td><td>${dateInp(r, 'ed', r.end, 'Finish by')}</td><td class="st">${esc(runFor(r.start))}</td>
+   <td class="st">${fm[key(r.name)] ? dmyDate(fm[key(r.name)]) : '–'}</td><td>${dateInp(r, 'cd', '', 'Completed on')}</td><td>${openBtn(r)}</td></tr>`).join('')
+    || `<tr><td colspan="9" class="empty">${donly ? 'Every site here has a start date.' : 'No site matches.'}</td></tr>`;
+}
+function fillDone() {
+  $('crows').innerHTML = finished().map(r => `<tr><td class="site" data-a="site" data-i="${r.i}">${esc(r.name)}</td><td>${esc(r.pm)}</td><td>${esc(r.eng)}</td><td>${esc(dmy(r.start))}</td><td>${esc(dmy(r.end))}</td><td>${dateInp(r, 'cd', r.done, 'Completed on')}</td></tr>`).join('')
+    || '<tr><td colspan="6" class="empty">No completed sites yet.</td></tr>';
 }
 
-// ---------- manage sites (owner) ----------
-const tick = r => D.trialMode ? r.shown : r.on; // without trial mode the SITE ON/OFF tick hides nothing, but it is still what the checkbox sets
-function manageView() {
-  const sh = shownSites().length, tot = D.sites.length;
-  return `<div class="panel"><h3>Manage sites</h3><div class="note">${sh} shown · ${tot - sh} hidden · ${tot} total</div>` +
-    (D.trialMode ? '' : '<div class="note warn">Show/hide only works while SITE ON/OFF is set to "Ticked only" (now it shows all sites).</div>') +
-    `<div class="tools"><input type="search" placeholder="Search site, PM or engineer" value="${esc(mq)}" data-in="mq" aria-label="Search sites">
-     <select data-c="mpm" aria-label="PM"><option value="">All PMs</option>${D.pms.map(p => `<option ${key(p.name) === key(mpm) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
-     <select data-c="mshow" aria-label="Shown or hidden">${[['shown', 'Shown'], ['hidden', 'Hidden'], ['all', 'All']].map(o => `<option value="${o[0]}" ${mshow === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select><span class="sp"></span>
-     <button class="btn" data-a="go" data-v="add">Add a new site</button></div>
-     <div class="wrap"><table><thead><tr><th>Site</th><th>PM</th><th>Engineer</th><th>Show</th><th class="num">Data %</th><th>Status</th><th></th></tr></thead><tbody id="mrows"></tbody></table></div></div>`;
-}
-function fillManage() {
-  const s = mq.toLowerCase();
-  const rows = D.sites.filter(r => (mshow === 'all' || (mshow === 'shown') === tick(r)) && (!mpm || key(r.pm) === key(mpm)) && (!s || (r.name + ' ' + r.pm + ' ' + r.eng + ' ' + r.loc).toLowerCase().includes(s)))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  $('mrows').innerHTML = rows.map(r => `<tr class="${tick(r) ? '' : 'dim'}"><td class="site" data-a="site" data-i="${r.i}">${esc(r.name)}</td><td>${pick(r, 'pm')}</td><td>${pick(r, 'eng')}</td>
-   <td><label class="chk"><input type="checkbox" data-c="show" data-i="${r.i}" ${tick(r) ? 'checked' : ''} aria-label="Show ${esc(r.name)} on the dashboards">${tick(r) ? 'Shown' : 'Hidden'}</label></td>
-   <td class="num">${r.data}%</td><td class="st">${esc(r.status)}</td><td>${openBtn(r)}</td></tr>`).join('')
-    || '<tr><td colspan="7" class="empty">No site matches these filters.</td></tr>';
-}
-
-// ---------- add site (owner) ----------
-function addView() {
-  const opt = list => list.map(p => `<option>${esc(p.name)}</option>`).join('');
-  return `<div class="panel"><h3>Add a new site</h3><div class="formbox"><label for="ns">Site (client) name</label><input id="ns" type="text" autocomplete="off">
-   <label for="nsp">PM</label><select id="nsp">${opt(D.pms)}</select><label for="nse">Engineer</label><select id="nse">${opt(D.engineers)}</select>
-   <button class="btn green" data-a="addSite">Add site</button><button class="btn ghost" data-a="go" data-v="manage">Cancel</button></div></div>`;
-}
-
-// ---------- data entry check ----------
+// ---------- others: problems + data entry check ----------
 const YN = ok => `<td class="${ok ? 'yes' : 'no'}"><span aria-hidden="true">${ok ? '✓' : '✗'}</span><span class="sr">${ok ? 'Yes' : 'No'}</span></td>`;
+function othersView() { return problemsView() + '<div style="margin-top:16px">' + entryView() + '</div>'; }
 function entryView() {
-  return `<div class="panel strip">${sumText(counts(shownSites()))}</div>
+  return `<div class="panel strip"><b>Data entry check</b><div>${sumText(counts(shownSites()))}</div></div>
    <div class="panel"><div class="tools"><input type="search" placeholder="Search site or PM" value="${esc(eq)}" data-in="eq" aria-label="Search sites">
     <label class="chk"><input type="checkbox" data-c="eonly" ${eonly ? 'checked' : ''}>Only sites missing something</label>` +
     (owner() ? `<select data-c="epm" aria-label="PM"><option value="">All PMs</option>${D.pms.map(p => `<option ${key(p.name) === key(epm) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : '') +
@@ -511,19 +516,42 @@ function fillEntry() {
     || `<tr><td colspan="10" class="empty">${eonly ? 'No site is missing anything here. Well done.' : 'No site matches.'}</td></tr>`;
 }
 
+// ---------- site panel ----------
+function addForm() {
+  $('drawer').innerHTML = `<button class="x" data-a="close" aria-label="Close">×</button><h2>Add a new site</h2><div class="sub">Name, PM and engineer. PM and engineer can be filled in later.</div>
+   <div class="formbox"><label for="ns">Site (client) name</label><input id="ns" type="text" autocomplete="off">
+   <label for="nsp">PM</label><select id="nsp"><option value="">— Not allocated yet —</option>${D.pms.map(p => `<option>${esc(p.name)}</option>`).join('')}</select>
+   <label for="nse">Engineer</label><select id="nse"><option value="">— None yet —</option>${D.engineers.map(p => `<option>${esc(p.name)}</option>`).join('')}</select>
+   <button class="btn green" data-a="addSite">Add site</button><button class="btn ghost" data-a="close">Cancel</button></div>`;
+  drawerI = -1; $('drawer').hidden = false; $('shade').hidden = false; $('ns').focus();
+}
+function panelBtns(s, mode) {
+  const b = (a, t, c) => `<button class="btn small ${c || 'ghost'}" data-a="${a}" data-i="${s.i}">${t}</button>`;
+  if (owner()) {
+    if (s.removed) return b('bring', 'Bring back', 'green');
+    return b('sEdit', 'Edit this site') + b('sAlloc', 'Allocate to…') + (mode === 'del' ? b('sDelYes', 'Yes, remove ' + esc(s.name), 'red') + b('sCancel', 'Cancel') : b('sDel', 'Delete site'));
+  }
+  return key(s.pm) === key(me.pm) ? b('sEng', 'Change engineer') : '';
+}
+const sub = (i, body, save) => `<div class="subform">${body}<div class="btnrow"><button class="btn small green" data-a="${save}" data-i="${i}">Save</button><button class="btn small ghost" data-a="sCancel" data-i="${i}">Cancel</button></div></div>`;
 async function openSite(i) {
   const s = D.sites[i]; drawerI = i;
   const money = (l, v, neg) => `<dt>${l}</dt><dd class="${neg && v < 0 ? 'neg' : ''}">Rs ${rs(v)}</dd>`;
+  const mv = D.moves.filter(r => key(r[2]) === key(s.name)).map(r => [r[0], r[1], r[3], r[4]]);
   $('drawer').innerHTML = `<button class="x" data-a="close" aria-label="Close">×</button><h2>${esc(s.name)}</h2><div class="sub">${esc(s.loc || 'Location not entered')}</div>
-   <dl><dt>PM</dt><dd>${esc(s.pm)}</dd><dt>Engineer</dt><dd>${esc(s.eng)}</dd>${money('Contract', s.contract)}${money('Received', s.received)}${money('Still to receive', s.toReceive)}${money('Cost so far', s.cost)}${money('Cash in hand', s.cash)}${money('Vendor due', s.vendorDue)}${money('Profit on work done', s.profit, 1)}${s.done ? `<dt>Completed on</dt><dd>${esc(dmy(s.done))}</dd>` : ''}<dt>Data filled</dt><dd>${s.data}%</dd><dt>Status</dt><dd>${esc(s.status)}</dd></dl>` +
+   <dl><dt>PM</dt><dd>${esc(s.pm || 'Not allocated')}</dd><dt>Engineer</dt><dd>${esc(s.eng || '—')}</dd>${money('Contract', s.contract)}${money('Received', s.received)}${money('Still to receive', s.toReceive)}${money('Cost so far', s.cost)}${money('Cash in hand', s.cash)}${money('Vendor due', s.vendorDue)}${money('Profit on work done', s.profit, 1)}${s.done ? `<dt>Completed on</dt><dd>${esc(dmy(s.done))}</dd>` : ''}${s.removed ? `<dt>Removed on</dt><dd>${esc(dmy(s.removed))}</dd>` : ''}<dt>Data filled</dt><dd>${s.data}%</dd><dt>Status</dt><dd>${esc(s.status)}</dd></dl>
+   <div class="btnrow" id="sbtns">${panelBtns(s)}</div><div id="sform"></div>` +
     (s.fileId ? `<a class="btn green big" target="_blank" rel="noopener" href="${fileUrl(s.fileId)}">Open ${esc(s.name)}'s Google Sheet</a><div class="tabs" id="dtabs"><div class="note">Loading tabs…</div></div>`
-      : '<div class="note">This site has no site file yet. The owner makes one.</div>') + siteMoney(s);
+      : '<div class="note">This site has no site file yet. The owner makes one.</div>') +
+    '<h3>Moves</h3>' + (mv.length ? table(['Date', 'What', 'From', 'To'], mv) : '<div class="note">No moves recorded for this site.</div>') + siteMoney(s);
   $('drawer').hidden = false; $('shade').hidden = false;
   if (!s.fileId) return;
   const r = await call('siteTabs', s.row);
   if (drawerI !== i || !$('dtabs')) return; // closed, or another site opened meanwhile
   $('dtabs').innerHTML = r && r.ok ? r.tabs.map(t => `<a target="_blank" rel="noopener" href="${fileUrl(r.fileId)}#gid=${encodeURIComponent(t[1])}">${esc(TABS[t[0]] || t[0])}</a>`).join('') : '<div class="note">Could not load the tabs.</div>';
 }
+// after a change: reload the data, then show the same site again (its index may have moved)
+async function reopen(row) { await loadData(); const j = D.sites.findIndex(x => x.row === row); if (j >= 0) openSite(j); else closeSite(); }
 // this site's rows from Money track (any cell names the site) and Money flow ("At site" column)
 function siteMoney(s) {
   const k = key(s.name), secs = D.moneyTrack.sections.map(x => [x, x.rows.filter(r => r.some(c => key(c) === k))]).filter(x => x[1].length);
@@ -539,29 +567,10 @@ function table(head, rows, numCols = []) {
 }
 function problemsView() { const r = rowsOf(D.problems); return `<div class="panel"><h3>Problems to fix (${r.length})</h3><p class="note">Each row is one problem. Fix it where the last column says; the row goes away by itself.</p>${table(['Site', 'PM', 'Problem', 'Detail', 'Where to fix'], r)}</div>`; }
 
-// ---------- completed sites ----------
-const doneHead = last => `<thead><tr><th>Site</th><th>PM</th><th>Engineer</th><th>Start</th><th class="num">Contract</th><th class="num">Received</th>${last}</tr></thead>`;
-const doneRow = (s, tail) => `<tr><td class="site" data-a="site" data-i="${s.i}">${esc(s.name)}</td><td>${esc(s.pm)}</td><td>${esc(s.eng)}</td><td>${esc(dmy(s.start))}</td><td class="num">${rs(s.contract)}</td><td class="num">${rs(s.received)}</td>${tail}</tr>`;
-const doneTick = (s, on) => `<td><label class="chk"><input type="checkbox" ${on ? 'checked' : ''} data-c="done" data-i="${s.i}" aria-label="${esc(s.name)} completed"> Completed</label></td>`;
-function doneView() {
-  const own = owner(), fin = D.sites.filter(s => s.done).sort((a, b) => b.done.localeCompare(a.done) || a.name.localeCompare(b.name));
-  let h = `<div class="panel"><h3>Completed sites (${fin.length})</h3><p class="note">${own ? 'Untick a site to put it back with the running sites.' : 'The owner ticks a site here when it is finished.'}</p>
-   <div class="wrap"><table>${doneHead('<th>Completed on</th>' + (own ? '<th></th>' : ''))}<tbody>` +
-    (fin.map(s => doneRow(s, `<td>${esc(dmy(s.done))}</td>` + (own ? doneTick(s, true) : ''))).join('') || '<tr><td colspan="8" class="empty">No completed sites yet.</td></tr>') + '</tbody></table></div></div>';
-  if (own) h += `<div class="panel" style="margin-top:16px"><h3>Running sites (${shownSites().length})</h3><p class="note">Tick a site when the work is finished. It moves up to Completed sites and leaves Sites, Data entry and Start dates. Nothing is deleted.</p>
-   <div class="tools"><input type="search" placeholder="Search site, PM or engineer" value="${esc(cq)}" data-in="cq" aria-label="Search running sites"></div>
-   <div class="wrap"><table>${doneHead('<th></th>')}<tbody id="crows"></tbody></table></div></div>`;
-  return h;
-}
-function fillDone() {
-  if (!$('crows')) return;
-  const s = cq.toLowerCase();
-  $('crows').innerHTML = shownSites().filter(r => !s || (r.name + ' ' + r.pm + ' ' + r.eng + ' ' + r.loc).toLowerCase().includes(s)).sort((a, b) => a.name.localeCompare(b.name))
-    .map(r => doneRow(r, doneTick(r, false))).join('') || '<tr><td colspan="7" class="empty">No site matches.</td></tr>';
-}
-
-function peopleView() {
-  const cnt = (f, n) => D.sites.filter(s => key(s[f]) === key(n));
+// ---------- PMs page: people, then logins ----------
+function peopleView() { return peopleHtml() + '<div style="margin-top:16px">' + usersView() + '</div>'; }
+function peopleHtml() {
+  const cnt = (f, n) => shownSites().filter(s => key(s[f]) === key(n));
   return `<div class="grid2"><div class="panel"><h3>PMs (${D.pms.length})</h3><div class="addrow"><input id="npm" placeholder="New PM name" aria-label="PM name"><input id="nph" placeholder="Phone" aria-label="Phone"><input id="ng" placeholder="Gmail (to open site files)" aria-label="Gmail"><button class="btn" data-a="addPm">Add PM</button></div>
    ${table(['PM', 'Phone', 'Gmail', 'Sites'], D.pms.map(p => [p.name, p.phone, p.gmail || '— no Gmail: cannot open files', cnt('pm', p.name).length]), [3])}</div>
    <div class="panel"><h3>Engineers (${D.engineers.length})</h3><div class="addrow"><input id="neng" placeholder="New engineer name" aria-label="Engineer name"><input id="negm" placeholder="Gmail" aria-label="Gmail"><input id="neph" placeholder="Phone" aria-label="Phone"><button class="btn" data-a="addEng">Add engineer</button></div>
@@ -581,19 +590,21 @@ const val = id => $(id).value.trim();
 async function done(r, then) { if (r && r.ok) { toast(r.message); await then(); return true; } return false; }
 
 async function act(a, el) {
-  const d = el.dataset;
+  const d = el.dataset, s = d.i !== undefined && D ? D.sites[Number(d.i)] : null;
   switch (a) {
     case 'go': return go(d.v);
     case 'tile': if (!me) return swap(() => showLogin('', d.v)); return go(resolve(d.v));
     case 'loginOpen': return swap(() => showLogin('', ''));
     case 'home0': return swap(showPub);
-    case 'pm': asPm = d.v; return draw();
+    case 'pm': asPm = d.v; chip = ''; return draw();
+    case 'chip': asPm = ''; chip = d.v; return draw();
     case 'sort': sortUp = sortK === d.k ? !sortUp : true; sortK = d.k; return draw();
     case 'site': return openSite(Number(d.i));
     case 'close': return closeSite();
     case 'reload': failed = false; draw(); return loadData();
     case 'logout': await run('logout', token).catch(() => 0); return swap(showPub);
-    case 'addSite': return done(await call('addSite', val('ns'), val('nsp'), val('nse')), () => { swap(() => { view = 'manage'; mq = ''; draw(); }); return loadData(); });
+    case 'addOpen': return addForm();
+    case 'addSite': return done(await call('addSite', val('ns'), $('nsp').value, $('nse').value), async () => { closeSite(); await loadData(); });
     case 'addPm': return done(await call('addPm', val('npm'), val('nph'), val('ng')), loadData);
     case 'addEng': return done(await call('addEngineer', val('neng'), val('negm'), val('neph')), loadData);
     case 'addUser': return done(await call('addUser', val('nu').toLowerCase(), $('npw').value, val('nrole'), val('npmu')), loadUsers);
@@ -602,6 +613,34 @@ async function act(a, el) {
     case 'rm':
       if (rmFor !== d.u) { rmFor = d.u; return draw(); }
       rmFor = ''; if (!await done(await call('removeUser', d.u), loadUsers)) draw(); return;
+    // site panel buttons
+    case 'sCancel': $('sform').innerHTML = ''; $('sbtns').innerHTML = panelBtns(s); return;
+    case 'sDel': $('sform').innerHTML = ''; $('sbtns').innerHTML = panelBtns(s, 'del'); return;
+    case 'sDelYes': return done(await call('removeSite', s.row, s.name, true), async () => { closeSite(); await loadData(); });
+    case 'bring': return done(await call('removeSite', s.row, s.name, false), async () => { closeSite(); await loadData(); });
+    case 'sEdit': $('sbtns').innerHTML = panelBtns(s);
+      $('sform').innerHTML = sub(s.i, `<label for="ef-loc">Location</label><input id="ef-loc" type="text" value="${esc(s.loc)}"><label for="ef-file">Site file (Google Sheet link or ID)</label><input id="ef-file" type="text" value="${esc(s.fileId)}" placeholder="empty = no file">
+        <label for="ef-sd">Start date</label><input id="ef-sd" type="date" value="${esc(s.start)}" min="2000-01-01" max="2100-12-31"><label for="ef-ed">Finish by</label><input id="ef-ed" type="date" value="${esc(s.end)}" min="2000-01-01" max="2100-12-31">`, 'sEditSave'); return;
+    case 'sEditSave': {
+      const loc = val('ef-loc'), file = val('ef-file'), sd = $('ef-sd').value, ed = $('ef-ed').value, msgs = [];
+      try {
+        if (loc !== (s.loc || '') || file !== (s.fileId || '')) { const r = await call('editSite', s.row, s.name, loc, file); if (!r || !r.ok) return; msgs.push(r.message); }
+        if (sd !== s.start || ed !== s.end) { const r = await call('setDates', s.row, s.name, sd, ed); if (!r || !r.ok) return; msgs.push(r.message); }
+      } finally { if (msgs.length) { toast(msgs.join(' ')); await reopen(s.row); } }
+      if (!msgs.length) $('sform').innerHTML = ''; return;
+    }
+    case 'sAlloc': $('sform').innerHTML = sub(s.i, `<label for="al-pm">PM</label><select id="al-pm">${pmOpts(s.pm)}</select><label for="al-eng">Engineer</label><select id="al-eng">${engOpts(s.eng)}</select>`, 'sAllocSave'); return;
+    case 'sEng': $('sform').innerHTML = sub(s.i, `<label for="al-eng">Engineer</label><select id="al-eng">${engOpts(s.eng)}</select>`, 'sAllocSave'); return;
+    case 'sAllocSave': {
+      const msgs = [];
+      try {
+        for (const [f, id] of [['pm', 'al-pm'], ['eng', 'al-eng']]) {
+          const el2 = $(id), v = el2 ? el2.value : '';
+          if (v && key(v) !== key(s[f])) { const r = await call('assign', s.row, s.name, f, v); if (!r || !r.ok) return; msgs.push(r.message); }
+        }
+      } finally { if (msgs.length) { toast(msgs.join(' ')); await reopen(s.row); } }
+      if (!msgs.length) $('sform').innerHTML = ''; return;
+    }
   }
 }
 document.addEventListener('click', async e => {
@@ -613,8 +652,6 @@ document.addEventListener('change', async e => {
   const el = e.target.closest('[data-c]'); if (!el) return;
   const c = el.dataset.c;
   if (c === 'stat') { stat = el.value; fillRows(); }
-  else if (c === 'mpm') { mpm = el.value; fillManage(); }
-  else if (c === 'mshow') { mshow = el.value; fillManage(); }
   else if (c === 'epm') { epm = el.value; fillEntry(); }
   else if (c === 'eonly') { eonly = el.checked; fillEntry(); }
   else if (c === 'dpm') { dpm = el.value; fillDates(); }
@@ -627,19 +664,14 @@ document.addEventListener('change', async e => {
     await loadData(); window.scrollTo(0, y);
     a.disabled = b.disabled = false;
   }
-  else if (c === 'role') $('npmu').hidden = el.value !== 'pm';
-  else if (c === 'done') {
-    const s = D.sites[el.dataset.i], want = el.checked, y = window.scrollY; el.disabled = true;
-    const r = await call('setCompleted', s.row, s.name, want);
-    if (r && r.ok) toast(r.message); else el.checked = !want; // put the tick back when the server said no
+  else if (c === 'cd') { // Completed on: a date moves the site to Completed, clearing it brings it back
+    const s = D.sites[el.dataset.i], y = window.scrollY; el.disabled = true;
+    const r = await call('setCompleted', s.row, s.name, el.value);
+    if (r && r.ok) toast(r.message); else el.value = s.done || '';
     await loadData(); window.scrollTo(0, y);
   }
-  else if (c === 'show') {
-    const s = D.sites[el.dataset.i], want = el.checked; el.disabled = true;
-    const r = await call('setShown', s.row, s.name, want);
-    if (r && r.ok) toast(r.message); else el.checked = !want; // put the tick back when the server said no
-    await loadData(); el.disabled = false;
-  } else if (el.value) { // pm / eng select on a site row
+  else if (c === 'role') $('npmu').hidden = el.value !== 'pm';
+  else if ((c === 'pm' || c === 'eng') && el.value) { // pm / eng select on a site row
     const s = D.sites[el.dataset.i]; el.disabled = true;
     const r = await call('assign', s.row, s.name, c, el.value);
     if (r && r.ok) toast(r.message);
@@ -649,15 +681,20 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('input', e => {
   const k = e.target.dataset.in; if (!k) return;
-  if (k === 'q') { q = e.target.value; fillRows(); } else if (k === 'mq') { mq = e.target.value; fillManage(); } else if (k === 'eq') { eq = e.target.value; fillEntry(); } else if (k === 'dq') { dq = e.target.value; fillDates(); } else if (k === 'cq') { cq = e.target.value; fillDone(); }
+  if (k === 'q') { q = e.target.value; fillRows(); } else if (k === 'eq') { eq = e.target.value; fillEntry(); } else if (k === 'dq') { dq = e.target.value; fillDates(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSite(); });
 
 // ---------- start ----------
 (async () => {
   if (!token) return showPub();
-  let r; try { r = await run('whoami', token); } catch (e) { r = null; }
-  if (r && r.ok) { me = r.me; toApp('home'); } else showPub();
+  // quick start: the last data saved on this device shows at once, then one getData call refreshes it (it also checks the login)
+  let saved = null, savedMe = null;
+  try { saved = JSON.parse(store.getItem('pmdData') || 'null'); savedMe = JSON.parse(store.getItem('pmdMe') || 'null'); } catch (e) { /* bad copy: start normally */ }
+  if (saved && saved.t === token && saved.D && saved.D.me) { useData(saved.D); return toApp('home'); }
+  if (savedMe) { me = savedMe; return toApp('home'); }
+  let r; try { r = await run('whoami', token); } catch (e) { r = null; } // logged in before quick start existed
+  if (r && r.ok) { me = r.me; store.setItem('pmdMe', JSON.stringify(me)); toApp('home'); } else showPub();
 })();
 
 // pointer sheen on the hero and tiles (the "liquid" feel); not for touch or reduced motion
