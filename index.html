@@ -209,6 +209,45 @@ input.edit{background:var(--yellow);border:1px solid var(--yellow-edge);padding:
 @media (max-width:800px){.grid2{grid-template-columns:1fr}main{padding:12px}.money .big{font-size:26px}}
 @media (max-width:600px){#chip,.word,#who{display:none}header{padding:8px 10px;margin:8px 8px 0}nav{margin:8px 8px 0}#pub{padding:20px 12px 40px}.hero{padding:26px 18px}.loginbox{padding:24px 18px}}
 
+/* site file inside the app (book) */
+a.btn{text-decoration:none;display:inline-block}
+button.btn.big{display:block;width:100%;padding:12px;font-size:16px}
+.glink{text-align:center;margin:8px 0 12px}.glink a{font-size:13px;color:var(--muted)}
+.bkhead{padding:16px 20px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.bkhead .ttl{flex:1 1 260px;min-width:0}
+.bkhead h1{margin:0;font-stretch:112%;font-weight:800;font-size:clamp(22px,3vw,32px);line-height:1.1;overflow-wrap:anywhere}
+.bkhead .meta,.upd{color:var(--muted);font-size:14px}.bkhead .meta{margin-top:2px}
+.bkhead .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
+#bktabs{display:flex;gap:4px;padding:5px;margin:0 0 14px;border-radius:999px;overflow-x:auto;scrollbar-width:none}
+#bktabs::-webkit-scrollbar{display:none}
+#bktabs button{background:none;border:0;border-radius:999px;padding:9px 16px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s}
+#bktabs button:hover{background:rgba(255,255,255,.7)}#bktabs button.on{background:var(--brand);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+.kpi{padding:14px 16px;border-radius:16px}.kpi .l{color:var(--muted);font-size:13px}
+.kpi .v{font-weight:800;font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}.kpi .v small{font-size:13px;font-weight:600;color:var(--muted)}
+.kpi .bar{margin:8px 0 4px}
+.pl{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;background:#e6e9ec;color:var(--ink)}
+.pl.g{background:#dff1e1;color:#1f6a29}.pl.r{background:#f8dcd9;color:var(--red)}.pl.a{background:#fbebc4;color:#7a5400}.pl.d{background:var(--ink);color:#fff}
+.mu{color:var(--muted)}
+.info{margin-bottom:14px}.info b{color:var(--ink);display:block;font-size:15px}
+.bk{margin-bottom:14px}.bk .pms{padding:12px 12px 0;margin:0}
+.bk th:first-child.num,.bk td:first-child.num{text-align:left;width:1%;white-space:nowrap}
+tr.gh td{background:rgba(45,53,61,.09)!important;padding:4px 8px;border-bottom:1px solid rgba(45,53,61,.15)}
+.gb{display:flex;width:100%;align-items:center;gap:8px;background:none;border:0;font-weight:800;text-align:left;cursor:pointer;padding:6px 2px}
+.gb .gt{margin-left:auto;font-variant-numeric:tabular-nums}
+tr.sub td,tr.bd td{font-weight:700}tr.sub td{background:rgba(45,53,61,.06)!important}
+tr.tot td{font-weight:800;background:rgba(49,142,58,.12)!important;border-top:2px solid rgba(45,53,61,.2)}
+tr.sec td{font-weight:800;padding-top:14px}tr.note td{color:var(--muted)}tr.gap td{padding:3px;border:0;background:none!important}
+tr.ac td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
+.cards2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;margin-bottom:14px}.cards2 .wide{grid-column:1/-1}
+.kv{display:flex;gap:10px;padding:7px 16px;border-top:1px solid rgba(45,53,61,.08)}.kv .k{flex:1;min-width:0;overflow-wrap:anywhere}
+.kv .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}.kv .n{color:var(--muted);font-size:13px;flex:0 1 40%}
+.spin{width:24px;height:24px;border:3px solid rgba(45,53,61,.2);border-top-color:var(--brand);border-radius:50%;margin:0 auto 12px}
+.sub2{color:var(--muted);font-weight:400;font-size:13px}
+@media (max-width:800px){.cards2{grid-template-columns:1fr}}
+@media (max-width:640px){.kpis{grid-template-columns:1fr 1fr}.bkhead .acts{margin-left:0}.kpi .v{font-size:20px}.rt thead{display:none}.rt,.rt tbody,.rt tr,.rt td{display:block;width:100%}.rt tr{padding:10px 12px;border-bottom:1px solid rgba(45,53,61,.12)}.rt td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:12px;text-align:right}.rt td::before{content:attr(data-l);color:var(--muted);font-size:12px;text-align:left}.rt td:empty{display:none}.rt tr.gap{display:none}.rt td:nth-child(5){font-size:18px;font-weight:700;color:var(--ink,#2d353d)}}
+@media (prefers-reduced-motion:no-preference){.spin{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
+
 /* page transitions: only the main content moves; scene, header and nav keep their own groups */
 #main,#pub,#login{view-transition-name:page}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
@@ -337,6 +376,7 @@ async function call(fn, ...a) {
 
 function resetSession() {
   token = ''; store.removeItem('pmdToken'); store.removeItem('pmdMe'); store.removeItem('pmdData'); me = null; D = null; U = null; failed = false; closeSite();
+  bookMem = {}; bookI = -1; try { Object.keys(localStorage).filter(k => k.startsWith('pmdBook:')).forEach(k => store.removeItem(k)); } catch (e) { /* no storage */ }
   view = 'home'; asPm = ''; chip = ''; q = ''; stat = ''; fq = ''; fi = 0; eq = ''; epm = ''; eonly = true; dq = ''; dpm = ''; donly = false; pwFor = ''; rmFor = ''; rmPerson = '';
 }
 const showOnly = id => ['pub', 'login', 'app'].forEach(x => $(x).hidden = x !== id);
@@ -385,7 +425,7 @@ function draw() {
   drawNav();
   if (!D && view !== 'home') { $('main').innerHTML = failed ? '<div class="panel empty">Could not load the sites. <button class="btn small" data-a="reload">Try again</button></div>' : '<div class="panel empty">Loading…</div>'; return; }
   const had = document.activeElement && document.activeElement.id === 'fq';
-  $('main').innerHTML = ({ home: homeView, sites: sitesView, dates: datesView, others: othersView, people: peopleView })[view]();
+  $('main').innerHTML = ({ home: homeView, sites: sitesView, dates: datesView, others: othersView, people: peopleView, book: bookView })[view]();
   if (view === 'home') {
     fillFind();
     if (had || (matchMedia('(pointer: fine)').matches && $('drawer').hidden)) { const b = $('fq'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
@@ -626,7 +666,7 @@ function enterBlock(s) {
    ${line(c.estimate, 'Estimate (extra, not counted)', c.estimate ? 'Entered' : 'No estimate yet (optional).')}
    <div class="efoot">Data filled ${s.data}%</div></div>
   <div class="ecard"><h3>Phase</h3><div class="phase">${s.phase ? esc(s.phase) + (s.phaseSince ? ' since ' + esc(s.phaseSince) : '') : 'Not in the PM Site Tracker yet'}</div>
-   ${s.fileId ? `<a class="btn green big" target="_blank" rel="noopener" href="${fileUrl(s.fileId)}">Open this site</a><div class="tabs" id="dtabs"><div class="note">Loading tabs…</div></div>`
+   ${s.fileId ? (isTrial(s) ? `<button class="btn green big" data-a="book" data-i="${s.i}">Open site file</button><div class="glink"><a target="_blank" rel="noopener" href="${fileUrl(s.fileId)}">Open in Google Sheet</a></div>` : `<a class="btn green big" target="_blank" rel="noopener" href="${fileUrl(s.fileId)}">Open this site</a>`) + `<div class="tabs" id="dtabs"><div class="note">Loading tabs…</div></div>`
      : '<div class="note">This site has no site file yet. The owner makes one.</div>'}</div></div>`;
 }
 async function openSite(i) {
@@ -641,7 +681,7 @@ async function openSite(i) {
   if (!s.fileId) return;
   const r = await call('siteTabs', s.row);
   if (drawerI !== i || !$('dtabs')) return; // closed, or another site opened meanwhile
-  $('dtabs').innerHTML = r && r.ok ? r.tabs.map(t => `<a target="_blank" rel="noopener" href="${fileUrl(r.fileId)}#gid=${encodeURIComponent(t[1])}">${esc(TABS[t[0]] || t[0])}</a>`).join('') : '<div class="note">Could not load the tabs.</div>';
+  $('dtabs').innerHTML = r && r.ok ? (isTrial(s) ? bsort(r.tabs, t => t[0]).map(t => `<button data-a="book" data-i="${i}" data-t="${esc(t[0])}">${esc(bname(t[0]))}</button>`) : r.tabs.map(t => `<a target="_blank" rel="noopener" href="${fileUrl(r.fileId)}#gid=${encodeURIComponent(t[1])}">${esc(TABS[t[0]] || t[0])}</a>`)).join('') : '<div class="note">Could not load the tabs.</div>';
 }
 // after a change: reload the data, then show the same site again (its index may have moved)
 async function reopen(row) { await loadData(); const j = D.sites.findIndex(x => x.row === row); if (j >= 0) openSite(j); else closeSite(); }
@@ -653,6 +693,215 @@ function siteMoney(s) {
     `<h3>Money flow (${fl.length} ${fl.length === 1 ? 'step' : 'steps'})</h3>${table(['Cheque', 'Date', 'At site', 'What happened', 'Paid to / from', 'Rs'], fl, [5])}`;
 }
 function closeSite() { drawerI = -1; $('drawer').hidden = true; $('shade').hidden = true; }
+
+// ---------- site file inside the app (trial: sites named in BOOK_TRIAL; read-only) ----------
+const BOOK_TRIAL = ['yongten lama'];
+const isTrial = s => BOOK_TRIAL.includes(key(s.name)) && !!s.fileId;
+const BT = [['FIND SITE', 'Overview'], ['MONEY', 'Money'], ['BOQ', 'Client BOQ'], ['ESTIMATE', 'Estimate inputs'], ['ESTIMATE BOQ', 'Estimate BOQ'], ['BOQ vs ESTIMATE', 'BOQ vs Estimate'], ['ORDER CHECK', 'Orders']];
+const bname = n => { const x = BT.find(b => key(b[0]) === key(n)); return x ? x[1] : TABS[n] || n; };
+const bsort = (l, nm) => l.map((t, i) => { const j = BT.findIndex(b => key(b[0]) === key(nm(t))); return [j < 0 ? 99 : j, i, t]; }).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+let bookI = -1, bookTab = '', bookFrom = 'home', bookMem = {}, bookErr = '', bookBusy = false, bookQ = '', bookChip = '', bookMat = false, bookCol = new Set(), bookKeys = [], bookRows = null;
+const bookKey = s => 'pmdBook:' + s.row;
+
+async function openBook(i, tab) {
+  const s = D && D.sites[i]; if (!s || !isTrial(s)) return;
+  closeSite(); if (view !== 'book') bookFrom = VIEWS.includes(view) ? view : 'home';
+  bookI = i; bookTab = tab || ''; bookQ = ''; bookChip = ''; bookMat = false; bookCol = new Set(); bookErr = ''; bookBusy = true;
+  if (!bookMem[s.row]) { try { const c = JSON.parse(store.getItem(bookKey(s)) || 'null'); if (c && c.book) bookMem[s.row] = c; } catch (e) { /* bad copy: read again */ } }
+  view = 'book'; window.scrollTo(0, 0);
+  await swap(draw);
+  return loadBook(i);
+}
+// stale-while-revalidate: the last copy shows at once, the server read replaces it
+async function loadBook(i, fresh) {
+  const s = D.sites[i], was = bookBusy; bookBusy = true; bookErr = ''; if (!was) drawBook();
+  const r = await call('siteBook', s.row, !!fresh);
+  if (bookI !== i) return;
+  bookBusy = false;
+  if (r && r.ok && r.book) { bookMem[s.row] = r; try { store.setItem(bookKey(s), JSON.stringify(r)); } catch (e) { store.removeItem(bookKey(s)); } }
+  else if (!bookMem[s.row]) bookErr = (r && r.message) || 'Could not read the site file.';
+  drawBook();
+}
+function drawBook() {
+  if (view !== 'book') return;
+  const y = window.scrollY; draw(); window.scrollTo(0, y);
+  const on = document.querySelector('#bktabs .on'); if (on) on.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+}
+const bookPaint = d => { $('bkbody').innerHTML = bookBody(bookTabObj()); const f = [...document.querySelectorAll('#bkbody [data-a]')].find(x => x.dataset.a === d.a && x.dataset.v === d.v && x.dataset.k === d.k); if (f) f.focus(); };
+const bookTabObj = () => { const r = bookMem[D.sites[bookI].row]; return r ? (bsort(r.book.tabs, t => t.name).find(x => x.name === bookTab) || bsort(r.book.tabs, t => t.name)[0]) : null; };
+
+function bookView() {
+  const s = D.sites[bookI], r = s && bookMem[s.row]; if (!s) return '<div class="panel empty">Site not found.</div>';
+  const tabs = r ? bsort(r.book.tabs, t => t.name) : [], t = r ? bookTabObj() : null; if (t) bookTab = t.name;
+  const at = r && r.book.at ? dmy(r.book.at.slice(0, 10)) + r.book.at.slice(10) : '';
+  return `<div class="panel bkhead"><button class="btn small ghost" data-a="bookBack">← Back</button><div class="ttl"><h1>${esc(s.name)}</h1><div class="meta">${esc([s.pm, s.eng, s.loc, s.phase].filter(Boolean).join(' · '))}</div></div>
+   <div class="acts">${at ? `<span class="upd">Updated ${esc(at)}</span>` : ''}<button class="btn small ghost" data-a="bookRefresh" ${bookBusy ? 'disabled' : ''}>${bookBusy ? 'Refreshing…' : 'Refresh'}</button>
+   <a class="btn small ghost" target="_blank" rel="noopener" href="${fileUrl((r && r.fileId) || s.fileId)}${t ? '#gid=' + encodeURIComponent(t.gid) : ''}">Open in Google Sheet</a></div></div>` +
+    (tabs.length ? `<div id="bktabs" class="glass" role="tablist" aria-label="Site file tabs">${tabs.map(x => `<button role="tab" aria-selected="${x === t}" class="${x === t ? 'on' : ''}" data-a="btab" data-t="${esc(x.name)}">${esc(bname(x.name))}</button>`).join('')}</div>` : '') +
+    `<div id="bkbody" role="tabpanel">${r ? bookBody(t) : bookErr ? `<div class="panel empty">${esc(bookErr)} <button class="btn small" data-a="bookRetry">Try again</button></div>` : '<div class="panel empty"><div class="spin"></div>Reading the site file… the first time takes about 20 seconds.</div>'}</div>`;
+}
+function bookBody(t) {
+  if (!t) return '<div class="panel empty">This site file has no tabs.</div>';
+  bookRows = null;
+  return ({ 'find site': bkOverview, money: bkMoney, boq: bkBoq, estimate: bkEstimate, 'estimate boq': bkEstBoq, 'boq vs estimate': bkBve, 'order check': bkOrders })[key(t.name)]?.(t) || bkGeneric(t);
+}
+
+// shared helpers; cell text is untrusted, so everything goes through esc()
+const NUM = /^-?[\d,]+(\.\d+)?%?$/, DASH = /^[-—–]$/;
+const txt = x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
+const nv = x => NUM.test(txt(x)) ? parseFloat(txt(x).replace(/,/g, '')) : NaN;
+const blank = r => !r || r.c.every(x => !txt(x));
+const pill = (t, c) => `<span class="pl ${c}">${esc(t)}</span>`;
+const hdrOf = t => t.frozen > 0 ? t.frozen - 1 : -1;
+const tdc = (x, l) => { const v = txt(x), a = l ? ` data-l="${esc(l)}"` : ''; return !v ? `<td${a}></td>` : DASH.test(v) ? `<td${a} class="num mu">–</td>` : NUM.test(v) ? `<td${a} class="num ${nv(v) < 0 ? 'neg' : ''}">${esc(v)}</td>` : `<td${a}>${esc(v)}</td>`; };
+const trc = (r, c) => { const ac = /^#[0-9a-f]{3,8}$/i.test(r.bg || ''); return ` class="${c || ''}${ac ? ' ac' : ''}"` + (ac ? ` style="--ac:${r.bg}"` : ''); };
+const colsIn = (t, rows, skip = []) => { const n = Math.max(0, ...rows.map(r => r.c.length)), o = []; for (let j = 0; j < n; j++) if (!(t.hide || []).includes(j) && !skip.includes(j) && rows.some(r => txt(r.c[j]))) o.push(j); return o; };
+const numCol = (rows, j) => { const v = rows.map(r => txt(r.c[j])).filter(Boolean); return v.length > 0 && v.filter(x => NUM.test(x) || DASH.test(x)).length * 2 > v.length; };
+// finds the cell in column col whose text starts with label; returns the next non-empty cell to its right
+const lookup = (rows, col, label) => { for (const r of rows) if (key(r.c[col]).startsWith(key(label))) for (let j = col + 1; j < r.c.length; j++) if (txt(r.c[j])) return txt(r.c[j]); return ''; };
+const infoCard = (rows, lim = 99) => { const L = rows.map(r => r.c.slice(0, lim).map(txt).filter(Boolean).join(' · ')).filter(Boolean); return L.length ? `<div class="panel note info"><b>${esc(L[0])}</b>${L.slice(1).map(x => `<div>${esc(x)}</div>`).join('')}</div>` : ''; };
+const lim = t => (t.hide || []).length ? Math.min(...t.hide) : 99;
+const kpis = l => `<div class="kpis">${l.map(([t, v, c, x]) => `<div class="panel kpi"><div class="l">${esc(t)}</div><div class="v ${c || ''}">${v}</div>${x || ''}</div>`).join('')}</div>`;
+const chipsHtml = (l, a = 'bchip') => `<div class="pms">${l.map(([v, t, n]) => `<button class="pm ${bookChip === v ? 'on' : ''}" data-a="${a}" data-v="${v}">${esc(t)} <span>${n}</span></button>`).join('')}</div>`;
+const rsv = v => v === '' ? '–' : '<small>Rs</small> ' + esc(v);
+// one table row: a lone text cell spans the row (heading if bold, note if not); bold rows are emphasised
+function rowHtml(r, cols, cls = '', cf = tdc, hd) {
+  const v = cols.filter(j => txt(r.c[j]));
+  if (!v.length) return `<tr class="gap"><td colspan="${cols.length}"></td></tr>`;
+  if (v.length === 1 && cols.length > 1) return `<tr${trc(r, (r.b ? 'sec ' : 'note ') + cls)}><td colspan="${cols.length}">${esc(txt(r.c[v[0]]))}</td></tr>`;
+  return `<tr${trc(r, (r.b ? 'bd ' : '') + (/^total\b/i.test(txt(r.c[0])) ? 'tot ' : '') + cls)}>${cols.map(j => cf(r.c[j], hd && hd[j])).join('')}</tr>`;
+}
+const noGaps = rows => rows.filter((r, i) => !(blank(r) && (i === 0 || blank(rows[i - 1]))));
+function genTable(rows, hd, cols, cls = '', cf = tdc) {
+  const body = noGaps(rows);
+  return `<div class="wrap"><table class="${cls}">${hd ? `<thead><tr>${cols.map(j => `<th class="${numCol(rows, j) ? 'num' : ''}">${esc(txt(hd[j]))}</th>`).join('')}</tr></thead>` : ''}<tbody>${body.map(r => rowHtml(r, cols, '', cf, hd)).join('') || `<tr><td colspan="${cols.length}" class="empty">Nothing here.</td></tr>`}</tbody></table></div>`;
+}
+// section groups (collapsible): o.sec(r) -> title, o.sub(r) group total row, o.tot(rows) -> total text, o.skip(r), o.pre key prefix, o.hd header texts
+function grouped(t, h, cols, o, extra = '') {
+  const groups = [], tail = [], rest = []; let cur = null, ended = false;
+  t.rows.slice(h + 1).forEach(r => {
+    if (blank(r)) { if (tail.length) ended = true; return; }
+    if (ended) return rest.push(r);
+    if (o.skip && o.skip(r)) return;
+    const s = o.sec(r);
+    if (s) { cur = { title: s, rows: [] }; groups.push(cur); } else if (tail.length || (cur && r.b && !o.sub(r))) tail.push(r);
+    else { if (!cur) groups.push(cur = { title: '', rows: [] }); cur.rows.push(r); }
+  });
+  bookKeys = groups.map((g, i) => o.pre + i); const N = cols.length, all = bookKeys.every(k => bookCol.has(k));
+  const th = `<thead><tr>${cols.map(j => `<th class="${numCol(t.rows.slice(h + 1), j) ? 'num' : ''}">${esc(txt(o.hd[j]))}</th>`).join('')}</tr></thead>`;
+  const body = groups.map((g, i) => { const k = o.pre + i, off = bookCol.has(k), tot = o.tot(g.rows);
+    return (g.title ? `<tr class="gh"><td colspan="${N}"><button class="gb" data-a="grp" data-k="${k}" aria-expanded="${!off}"><span aria-hidden="true">${off ? '▸' : '▾'}</span>${esc(g.title)}<span class="gt">${tot ? 'Rs ' + esc(tot) : ''}</span></button></td></tr>` : '') + (off ? '' : g.rows.map(r => rowHtml(r, cols, o.sub(r) ? 'sub' : '')).join('')); }).join('');
+  return `<div class="panel bk"><div class="tools"><button class="btn small ghost" data-a="grpAll">${all ? 'Expand all' : 'Collapse all'}</button>${extra}</div><div class="wrap"><table>${th}<tbody>${body}${tail.map(r => rowHtml(r, cols, 'tot')).join('')}</tbody></table></div></div>` +
+    (rest.length ? `<div class="panel bk">${genTable(rest, null, colsIn(t, rest))}</div>` : '');
+}
+
+// ----- Overview (FIND SITE)
+function bkOverview(t) {
+  const R = t.rows, L = (c, l) => lookup(R, c, l), con = L(5, 'Contract'), rc = L(5, 'Received'), pc = nv(con) > 0 ? Math.max(0, Math.min(100, nv(rc) / nv(con) * 100)) : 0;
+  const K = [['Contract', con], ['Received', rc], ['Still to receive', L(5, 'Still to receive')], ['Total paid', L(5, 'Total paid')], ['Cash in hand', L(5, 'Cash in hand')], ['Vendor due', L(5, 'Vendor due')], ['Actual cost', L(1, 'Actual cost')], ['Profit / loss', L(1, 'Profit / loss')]]
+    .map(([l, v]) => [l, rsv(v), nv(v) < 0 ? 'neg' : '', l === 'Received' ? `<div class="bar" title="${Math.round(pc)}% of contract"><i style="width:${pc}%"></i></div><div class="l">${Math.round(pc)}% of the contract</div>` : '']);
+  const hi = R.findIndex(r => key(r.c[0]) === 'no' && key(r.c[1]) === 'phase'); let ph = '';
+  if (hi >= 0) {
+    let e = hi + 1; while (e < R.length && txt(R[e].c[1])) e++;
+    const rows = R.slice(hi + 1, e), hd = R[hi].c, cols = hd.map((x, j) => j).filter(j => txt(hd[j]));
+    ph = `<div class="panel bk"><h3>Phase by phase</h3><div class="wrap"><table><thead><tr>${cols.map(j => `<th class="${numCol(rows, j) ? 'num' : ''}">${esc(txt(hd[j]))}</th>`).join('')}</tr></thead><tbody>${rows.map(r => {
+      const n = cols.slice(2).map(j => nv(r.c[j])).filter(x => !isNaN(x));
+      return `<tr class="${n.length && n.every(x => x === 0) ? 'dim' : ''}">${cols.map(j => tdc(r.c[j])).join('')}</tr>`; }).join('')}</tbody></table></div></div>`;
+  }
+  return kpis(K) + ph;
+}
+
+// ----- Money
+function bkMoney(t) {
+  const h = hdrOf(t); if (h < 0) return bkGeneric(t);
+  const hd = t.rows[h].c.slice(0, 8).map(txt), R = t.rows.slice(h + 1).filter(r => r.c.slice(0, 8).some(txt));
+  const isIn = r => /received/i.test(r.c[2]), isOut = r => /paid/i.test(r.c[2]), sum = f => R.filter(f).reduce((n, r) => n + (nv(r.c[4]) || 0), 0);
+  const a = sum(isIn), b = sum(isOut), types = [...new Set(R.map(r => txt(r.c[2])).filter(Boolean))];
+  bookRows = () => {
+    const q = key(bookQ), f = R.filter(r => (!bookChip || txt(r.c[2]) === bookChip) && (!q || key(r.c.slice(0, 8).join(' ')).includes(q)));
+    return `<div class="wrap"><table class="rt"><thead><tr>${hd.map((x, j) => `<th class="${j === 4 ? 'num' : ''}">${esc(x)}</th>`).join('')}</tr></thead><tbody>${f.map(r => {
+      const bs = /BS\s*\d{4}\/\d{2}\/\d{2}/.exec(r.c[7] || ''), ty = txt(r.c[2]);
+      return `<tr>${[0, 1, 2, 3, 4, 5, 6, 7].map(j => j === 0 ? `<td class="st" data-l="${esc(hd[0])}">${txt(r.c[0]) ? esc(txt(r.c[0])) : bs ? `<span class="mu">${esc(bs[0])}</span>` : ''}</td>`
+        : j === 2 ? `<td data-l="${esc(hd[2])}">${ty ? pill(ty, isIn(r) ? 'g' : isOut(r) ? 'd' : '') : ''}</td>` : tdc(r.c[j], hd[j])).join('')}</tr>`; }).join('') || `<tr><td colspan="8" class="empty">No entries match.</td></tr>`}</tbody></table></div>`;
+  };
+  return kpis([['Money in', rsv(Math.round(a).toLocaleString('en-US'))], ['Money out', rsv(Math.round(b).toLocaleString('en-US'))], ['Balance', rsv(Math.round(a - b).toLocaleString('en-US')), a - b < 0 ? 'neg' : '']]) +
+    `<div class="panel bk">${chipsHtml([['', 'All', R.length]].concat(types.map(x => [x, x, R.filter(r => txt(r.c[2]) === x).length])))}<div class="tools"><input type="search" placeholder="Search date, phase, name or note" value="${esc(bookQ)}" data-in="bq" aria-label="Search money entries"></div><div id="bkrows">${bookRows()}</div></div>`;
+}
+
+// ----- Client BOQ
+function bkBoq(t) {
+  const h = hdrOf(t); if (h < 0) return bkGeneric(t);
+  const hd = t.rows[h].c, cum = hd.findIndex(x => /cum/i.test(x)), cols = colsIn(t, t.rows.slice(h + 1), cum < 0 ? [] : [cum]).filter(j => j < hd.length);
+  return infoCard(t.rows.slice(0, h).map(r => ({ c: [r.c[0]] }))) + grouped(t, h, cols, { pre: 'boq', hd, sub: () => false,
+    sec: r => /^[A-Z]$/.test(txt(r.c[0])) && txt(r.c[1]) && !txt(r.c[2]) ? txt(r.c[0]) + '. ' + txt(r.c[1]) : '',
+    tot: rows => { const x = rows.find(r => txt(r.c[cum])); return x ? txt(x.c[cum]) : ''; } });
+}
+
+// ----- Estimate inputs: cards per numbered section
+function bkEstimate(t) {
+  const secs = []; let pre = [];
+  t.rows.forEach(r => { if (r.c.filter(txt).length === 1 && /^\d+\.\s/.test(txt(r.c[0]))) secs.push({ title: txt(r.c[0]), rows: [] }); else if (!blank(r)) (secs.length ? secs[secs.length - 1].rows : pre).push(r); });
+  return infoCard(pre) + `<div class="cards2">${secs.map(s => {
+    const wide = s.rows.some(r => r.c.filter(txt).length >= 4);
+    let b;
+    if (wide) { const cols = colsIn(t, s.rows), h = s.rows[0].b ? s.rows[0].c : null; b = genTable(h ? s.rows.slice(1) : s.rows, h, cols); }
+    else b = s.rows.map(r => { const n = r.c.slice(2).map(txt).filter(Boolean).join(' · ');
+      return txt(r.c[1]) ? `<div class="kv"><span class="k">${esc(txt(r.c[0]))}</span><span class="v">${esc(txt(r.c[1]))}</span>${n ? `<span class="n">${esc(n)}</span>` : ''}</div>` : `<div class="kv"><span class="k mu">${esc(txt(r.c[0]))}</span></div>`; }).join('') || '<div class="note">Nothing entered.</div>';
+    return `<div class="panel ${wide ? 'wide' : ''}"><h3>${esc(s.title)}</h3>${b}</div>`; }).join('')}</div>`;
+}
+
+// ----- Estimate BOQ (materials behind a toggle)
+function bkEstBoq(t) {
+  const h = hdrOf(t); if (h < 0) return bkGeneric(t);
+  const hd = t.rows[h].c, ix = n => hd.findIndex(x => key(x) === key(n)), wt = ix('Work type'), am = ix('Amount (Rs)');
+  const main = ['S.N.', 'Description of work', 'Unit', 'Quantity', 'Rate (Rs)', 'Amount (Rs)', 'Phase', 'Work type'].map(ix).filter(j => j >= 0);
+  const mat = wt < 0 ? [] : colsIn(t, t.rows.slice(h + 1)).filter(j => j > wt && !/^(qty \(feet|feet unit)/i.test(txt(hd[j])));
+  const sub = r => /^sub-total/i.test(txt(r.c[1]));
+  return grouped(t, h, bookMat ? main.concat(mat) : main, { pre: 'est', hd, sub, skip: r => !txt(r.c[0]) && !txt(r.c[1]),
+    sec: r => r.c.filter(txt).length === 1 && /^[A-Z]\.\s/.test(txt(r.c[0])) ? txt(r.c[0]) : '',
+    tot: rows => { const x = rows.find(sub); return x ? txt(x.c[am]) : ''; } }, mat.length ? `<button class="btn small ghost" data-a="mat">${bookMat ? 'Hide' : 'Show'} materials</button>` : '');
+}
+
+// ----- BOQ vs Estimate
+const EMO = /[\u{1F534}\u{1F7E1}\u2705\u26A0\uFE0F]/gu;
+const bst = x => /\u{1F534}/u.test(x) ? 'loss' : /[\u{1F7E1}\u26A0]/u.test(x) ? 'low' : /\u2705/u.test(x) ? 'ok' : '';
+const bvc = (x, l) => { const v = txt(x), s = bst(v); return s ? `<td${l ? ` data-l="${esc(l)}"` : ''}>${pill(v.replace(EMO, '').trim(), s === 'loss' ? 'r' : s === 'ok' ? 'g' : 'a')}</td>` : tdc(x, l); };
+function bkBve(t) {
+  const h = hdrOf(t); if (h < 0) return bkGeneric(t);
+  const hd = t.rows[h].c.map(txt), body = t.rows.slice(h + 1); let e = body.findIndex(blank); if (e < 0) e = body.length;
+  const main = body.slice(0, e), rest = body.slice(e), cols = colsIn(t, main), mi = hd.findIndex(x => /money check/i.test(x));
+  const item = r => !/^(total|\u2714)/i.test(txt(r.c[0])) && bst(r.c[mi]), cnt = k => main.filter(r => item(r) && bst(r.c[mi]) === k).length;
+  bookRows = () => genTable(bookChip ? main.filter(r => item(r) && bst(r.c[mi]) === bookChip) : main, hd, cols, 'rt', bvc);
+  return infoCard(t.rows.slice(0, h)) + kpis([['Loss items', cnt('loss'), cnt('loss') ? 'neg' : ''], ['Low margin / check', cnt('low')], ['OK items', cnt('ok')]]) +
+    `<div class="panel bk">${chipsHtml([['', 'All items', main.filter(item).length], ['loss', 'Loss', cnt('loss')], ['low', 'Low margin / check', cnt('low')], ['ok', 'OK', cnt('ok')]])}<div id="bkrows">${bookRows()}</div></div>` +
+    (rest.length ? `<div class="panel bk">${genTable(rest, null, colsIn(t, rest), '', bvc)}</div>` : '');
+}
+
+// ----- Orders: one card per phase
+function bkOrders(t) {
+  const h = hdrOf(t); if (h < 0) return bkGeneric(t);
+  const hd = t.rows[h].c.map(txt), L = ['Material', 'Unit', 'Estimated', 'Ordered', 'Delivered', 'Pending delivery', 'Still to order', 'Ordered %', 'Status'], ix = L.map(n => hd.findIndex(x => key(x) === key(n)));
+  if (ix.some(j => j < 0)) return bkGeneric(t);
+  const cards = []; let title = '', cur = null;
+  t.rows.slice(h + 1).forEach(r => {
+    if (blank(r)) { cur = null; return; }
+    if (r.c.filter(txt).length === 1 && txt(r.c[0])) { title = txt(r.c[0]); cur = null; return; }
+    if (!txt(r.c[ix[0]]) || key(r.c[ix[0]]) === 'material') return;
+    const k = title || txt(r.c[0]) + '|' + txt(r.c[1]);
+    if (!cur || cur.k !== k) cards.push(cur = { k, title: title || txt(r.c[0]), stage: title || key(r.c[1]) === key(r.c[0]) ? '' : txt(r.c[1]), rows: [] });
+    cur.rows.push(r);
+  });
+  const sp = s => { const k = key(s); return s ? pill(s, k === 'ok' ? 'g' : /almost/.test(k) ? 'a' : /over/.test(k) ? 'r' : '') : ''; };
+  return infoCard(t.rows.slice(0, h)) + cards.map(c => `<div class="panel bk"><h3>${esc(c.title)}${c.stage ? ` <span class="sub2">${esc(c.stage)}</span>` : ''}</h3><div class="wrap"><table class="rt"><thead><tr>${L.map((x, i) => `<th class="${i > 1 && i < 8 ? 'num' : ''}">${esc(x)}</th>`).join('')}</tr></thead><tbody>${c.rows.map(r => {
+    const p = nv(r.c[ix[7]]), c2 = j => tdc(r.c[ix[j]], L[j]);
+    return `<tr>${c2(0)}${c2(1)}${[2, 3, 4, 5, 6].map(c2).join('')}<td data-l="Ordered %" class="num">${isNaN(p) ? '' : `${esc(txt(r.c[ix[7]]))}<span class="mini"><i style="width:${Math.min(100, p)}%;${p > 100 ? 'background:var(--red)' : ''}"></i></span>`}</td><td data-l="Status">${sp(txt(r.c[ix[8]]))}</td></tr>`; }).join('')}</tbody></table></div></div>`).join('');
+}
+
+// ----- any other tab
+function bkGeneric(t) {
+  const h = hdrOf(t), body = t.rows.slice(h + 1), cols = colsIn(t, body), hd = h >= 0 ? t.rows[h].c : null;
+  return infoCard(t.rows.slice(0, h < 0 ? 0 : h), lim(t)) + `<div class="panel bk">${genTable(body, hd, cols)}</div>`;
+}
 
 // ---------- tables ----------
 function table(head, rows, numCols = []) {
@@ -701,6 +950,15 @@ async function act(a, el) {
     case 'sort': sortUp = sortK === d.k ? !sortUp : true; sortK = d.k; return draw();
     case 'site': return openSite(Number(d.i));
     case 'close': return closeSite();
+    case 'book': return openBook(Number(d.i), d.t);
+    case 'bookBack': return go(bookFrom);
+    case 'bookRefresh': return loadBook(bookI, true);
+    case 'bookRetry': return loadBook(bookI);
+    case 'btab': bookTab = d.t; bookQ = ''; bookChip = ''; draw(); { const on = document.querySelector('#bktabs .on'); if (on) { on.focus(); on.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } } return;
+    case 'bchip': bookChip = d.v; return bookPaint(d);
+    case 'grp': bookCol.has(d.k) ? bookCol.delete(d.k) : bookCol.add(d.k); return bookPaint(d);
+    case 'grpAll': if (bookKeys.every(k => bookCol.has(k))) bookCol.clear(); else bookKeys.forEach(k => bookCol.add(k)); return bookPaint(d);
+    case 'mat': bookMat = !bookMat; return bookPaint(d);
     case 'reload': failed = false; draw(); return loadData();
     case 'logout': await run('logout', token).catch(() => 0); return swap(showPub);
     case 'addOpen': return addForm();
@@ -795,6 +1053,7 @@ document.addEventListener('change', async e => {
 document.addEventListener('input', e => {
   const k = e.target.dataset.in; if (!k) return;
   if (k === 'fq') { if (e.target.id === 'fq') { fq = e.target.value; fi = 0; fillFind(); } }
+  else if (k === 'bq') { bookQ = e.target.value; const b = $('bkrows'); if (b && bookRows) b.innerHTML = bookRows(); }
   else if (k === 'q') { q = e.target.value; fillRows(); } else if (k === 'eq') { eq = e.target.value; fillEntry(); } else if (k === 'dq') { dq = e.target.value; fillDates(); }
 });
 document.addEventListener('keydown', e => {
